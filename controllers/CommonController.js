@@ -1,0 +1,33 @@
+const { firebaseController } = require("./FirebaseController");
+
+const commonCtrl = {};
+
+commonCtrl.UploadFile = async (req, res) => {
+    try {
+        const file = req.file;
+        const { fileType } = req.query;
+
+        const path = fileType === 'blog'
+            ? process.env.BLOG_FOLDER_PATH
+            : process.env.UPLOAD_FOLDER_PATH
+
+        const { publicUrl, fileName } = await firebaseController.uploadFileToFirebase(file, path)
+
+        if (typeof publicUrl !== 'string') {
+            return res.status(500).json({ msg: 'failed' })
+        }
+
+        const image = {
+            location: publicUrl,
+            name: fileName
+        }
+
+        res.status(200).json({ msg: 'success', image })
+
+    } catch (error) {
+        console.log(error)
+        res.status(500).json({ msg: "Internal Server Error" })
+    }
+}
+
+module.exports = { commonCtrl }
