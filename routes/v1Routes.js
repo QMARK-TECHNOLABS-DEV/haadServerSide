@@ -1,9 +1,15 @@
 const { authRouter } = require("./v1/auth");
+const { libRouter } = require("./v1/library");
+const { quoteRouter } = require("./v1/quotations");
 const { uploadsRouter } = require("./v1/uploads");
+const { userRouter } = require("./v1/users");
 
 const v1Router = require("express").Router();
 
 v1Router.use('/auth', authRouter)
+v1Router.use('/library', libRouter)
+v1Router.use('/quotations', quoteRouter)
 v1Router.use('/uploads', uploadsRouter)
+v1Router.use('/users', userRouter)
 
-module.exports = {v1Router}
+module.exports = { v1Router }

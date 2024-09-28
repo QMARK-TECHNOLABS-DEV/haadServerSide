@@ -2,8 +2,8 @@ const mongoose = require("mongoose");
 const Schema = mongoose.Schema;
 
 const ItemSchema = new Schema({
-    name: { type: String , trim: true},
-    code: { type: String , trim: true},
+    name: { type: String , trim: true, required: true},
+    itemCode: { type: String , trim: true},
     quantity: { type: Number },
     unit: { type: String , trim: true},
     rate: { type: Number },
