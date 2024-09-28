@@ -1,0 +1,32 @@
+const mongoose = require("mongoose");
+const Schema = mongoose.Schema;
+
+const QuotationSchema = new Schema({
+    from:{type: Schema.Types.ObjectId, ref:'User'},
+    name: { type: String , trim: true},
+    number: {
+        prefix: { type: String , trim: true},
+        startNum: { type: Number },
+    },
+    date: { type: Date },
+
+    party:{
+        name: { type: String , trim: true},
+        title: { type: String , trim: true},
+        mobile: { type: String , trim: true},
+    },
+
+    extraCharges:{type:Number},
+    discount:{type:Number},
+
+    terms: { type: String , trim: true},
+    bank: { type: String , trim: true},
+
+    items:[{type:Schema.Types.ObjectId , ref:'Item'}],
+
+   
+}, { timestamps: true })
+
+const Quotation = mongoose.model('Quotation', QuotationSchema);
+
+module.exports = { Quotation };

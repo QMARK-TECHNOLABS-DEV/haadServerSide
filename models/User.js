@@ -2,11 +2,11 @@ const mongoose = require("mongoose");
 const Schema = mongoose.Schema;
 
 const userSchema = new Schema({
-    name: { type: String },
-    title: { type: String },
+    name: { type: String , trim: true},
+    title: { type: String , trim: true}, 
 
     phone: { type: String, required: true, unique: true, trim: true },
-    password: { type: String },
+    password: { type: String , trim: true},
 
     image: {
         location: { type: String },
