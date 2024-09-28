@@ -1,0 +1,141 @@
+const { isValidObjectId } = require("mongoose");
+const { CostCode } = require("../models/CostCode");
+
+const libCtrl = {}
+
+libCtrl.createCostCode = async (req, res) => {
+    try {
+        const { name, parent } = req.body;
+
+        if (!name?.trim()) {
+            return res.status(400).json({ msg: "Invalid name" })
+        }
+
+        const existing = await CostCode.findOne({ name: name })
+        if (existing) { return res.status(409).json({ msg: "Already exist" }) }
+
+        const createObj = {};
+
+        createObj.name = name;
+
+        if (parent && isValidObjectId(parent)) {
+            createObj.parent = parent;
+        }
+
+        const costcode = await CostCode.create(createObj)
+        if (!costcode) {
+            return res.status(500).json({ msg: 'Unable to create Cost code' })
+        }
+
+        res.status(200).json({ msg: 'success', result: costcode })
+
+    } catch (error) {
+        console.error(error)
+        res.status(500).json({ msg: "Internal Server Error" })
+    }
+}
+
+
+libCtrl.updateCostCode = async (req, res) => {
+    try {
+        const { id } = req.params;
+        if (!isValidObjectId(id)) { return res.status(400).json({ msg: "Invalid Id" }) }
+
+        const { name, parent } = req.body;
+
+        const updateObj = {};
+
+        if (name?.trim()) {
+            const existing = await CostCode.findOne({ name: name })
+            if (!existing) {
+                updateObj.name = name;
+            }
+        }
+
+        if (parent && isValidObjectId(parent)) {
+            updateObj.parent = parent;
+        }
+
+        const costcode = await CostCode.findByIdAndUpdate(id, {
+            $set: updateObj
+        }, { new: true })
+
+        if (!costcode) {
+            return res.status(500).json({ msg: 'Unable to update Cost code' })
+        }
+
+        res.status(200).json({ msg: 'success', result: costcode })
+
+    } catch (error) {
+        console.error(error)
+        res.status(500).json({ msg: "Internal Server Error" })
+    }
+}
+
+
+libCtrl.getACostCode = async (req, res) => {
+    try {
+        const { id } = req.params;
+        if (!isValidObjectId(id)) { return res.status(400).json({ msg: "Invalid Id" }) }
+
+        const costcode = await CostCode.findById(id);
+        if (!costcode) {
+            return res.status(404).json({ msg: "Cost Code Not Found" })
+        }
+
+        res.status(200).json({ msg: 'success', result: costcode })
+
+    } catch (error) {
+        console.error(error)
+        res.status(500).json({ msg: "Internal Server Error" })
+    }
+}
+
+libCtrl.getAllCostCodes = async (req, res) => {
+    try {
+        //search query;
+        const searchQuery = req.query.search;
+        const name = req.query.name;
+
+        // Paginators
+        const page = req.query.page;
+        const entries = req.query.entries;
+
+        const filters = {}
+
+        if (searchQuery) { filters.name = { $regex: new RegExp(searchQuery, "i") } }
+        if (name) { filters.name = name }
+
+        const costcodes = await CostCode.find(filters)
+            .populate('parent', '_id name')
+            .sort({ createdAt: -1 })
+            .skip((page - 1) * entries)
+            .limit(entries)
+
+        res.status(200).json({ msg: 'success', result: costcodes })
+
+    } catch (error) {
+        console.error(error)
+        res.status(500).json({ msg: "Internal Server Error" })
+    }
+}
+
+libCtrl.deleteACostCode = async (req, res) => {
+    try {
+        const { id } = req.params;
+        if (!isValidObjectId(id)) { return res.status(400).json({ msg: "Invalid Id" }) }
+
+        const costcode = await CostCode.findByIdAndDelete(id);
+        if (!costcode) {
+            return res.status(500).json({ msg: "Unable to delete Cost Code" })
+        }
+
+        res.status(200).json({ msg: 'success' })
+
+    } catch (error) {
+        console.error(error)
+        res.status(500).json({ msg: "Internal Server Error" })
+    }
+}
+
+module.exports = { libCtrl }

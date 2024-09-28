@@ -1,17 +1,17 @@
 const mongoose = require("mongoose");
 const Schema = mongoose.Schema;
 
-const BankSchema = new Schema({
-    bankName: { type: String , trim: true},
-    bankAddress: { type: String , trim: true},
+const BankDetailSchema = new Schema({
     accHolder: { type: String , trim: true},
     accNum: { type: String , trim: true},
     ifsc: { type: String , trim: true},
+    bankName: { type: String , trim: true},
+    bankAddress: { type: String , trim: true},
     ibanNum: { type: String , trim: true},
     upiId: { type: String , trim: true},
 
 }, { timestamps: true })
 
-const Bank = mongoose.model('Bank', BankSchema);
+const BankDetail = mongoose.model('BankDetail', BankDetailSchema);
 
-module.exports = { Bank };
+module.exports = { BankDetail };
