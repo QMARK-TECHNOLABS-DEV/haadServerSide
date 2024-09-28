@@ -2,18 +2,20 @@ const mongoose = require("mongoose");
 const Schema = mongoose.Schema;
 
 const QuotationSchema = new Schema({
-    from:{type: Schema.Types.ObjectId, ref:'User'},
+    from:{type: Schema.Types.ObjectId, ref:'User', required:true},
     name: { type: String , trim: true},
+
     number: {
         prefix: { type: String , trim: true},
         startNum: { type: Number },
     },
+
     date: { type: Date },
 
     party:{
         name: { type: String , trim: true},
-        title: { type: String , trim: true},
         mobile: { type: String , trim: true},
+        type: { type: String , trim: true},
     },
 
     extraCharges:{type:Number},

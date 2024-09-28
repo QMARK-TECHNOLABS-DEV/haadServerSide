@@ -1,7 +1,10 @@
 const { isValidObjectId } = require("mongoose");
 const { Item } = require("../models/Item");
+const { Quotation } = require("../models/Quotation");
 
 const quoteCtrl = {};
+
+// ITEM CRUD
 
 quoteCtrl.createItem = async (req, res) => {
     try {
@@ -44,7 +47,7 @@ quoteCtrl.updateItem = async (req, res) => {
         const updateObj = {};
 
         for (const key of Object.keys(rest)) {
-            if (key?.trim()) {
+            if ( rest[key]?.trim()) {
                 updateObj[key] = rest[key];
             }
         }
@@ -123,6 +126,166 @@ quoteCtrl.deleteAnItem = async (req, res) => {
 
         const item = await Item.findByIdAndDelete(id);
         if (!item) {
+            return res.status(500).json({ msg: "Unable to delete item" })
+        }
+
+        res.status(200).json({ msg: 'success' })
+
+    } catch (error) {
+        console.error(error)
+        res.status(500).json({ msg: "Internal Server Error" })
+    }
+}
+
+// QUOTATION CRUD
+
+quoteCtrl.createQuotation = async (req, res) => {
+    try {
+        const { from, name, number, date, party, extraCharges, discount, terms, items } = req.body;
+
+        if (!from || !isValidObjectId(from)) { return res.status(400).json({ msg: 'Invalid id' }) }
+
+        const createObj = {
+            from, name, number, date, party, extraCharges, discount, terms, items: []
+        }
+
+        if (bankDetail && isValidObjectId(bankDetail)) {
+            createObj.bankDetail = bankDetail
+        }
+
+        if (Array.isArray(items) && items?.length) {
+            createObj.items = items.filter(item => isValidObjectId(item))
+        }
+
+        const quotation = await Quotation.create(createObj);
+
+        if (!quotation) {
+            return res.status(500).json({ msg: 'Unable to create quotation' })
+        }
+
+        res.status(200).json({ msg: 'success', result: quotation })
+
+    } catch (error) {
+        console.error(error)
+        res.status(500).json({ msg: "Internal Server Error" })
+    }
+}
+
+
+quoteCtrl.updateQuotation = async (req, res) => {
+    try {
+        const { id } = req.params;
+        if (!isValidObjectId(id)) { return res.status(400).json({ msg: "Invalid Id" }) }
+
+        const { number, party, bankDetail, items, ...rest } = req.body;
+
+        const updateObj = {};
+
+        for (const key of Object.keys(rest)) {
+          if (typeof rest[key] === 'string' && rest[key]?.trim()) {
+                updateObj[key] = rest[key];
+            }
+            else if (typeof rest[key] === 'number') {
+                updateObj[key] = rest[key];
+            }
+        }
+
+        if(number && typeof number.startNum === 'number'){
+            updateObj.number = {
+                prefix : number?.prefix,
+                startNum : number?.startNum,
+            }
+        }
+
+        if(party && party?.name && party?.mobile && party?.type ){
+            updateObj.party = {
+                name : party.name,
+                mobile : party.mobile,
+                type : party.type,
+            }
+        }
+
+        if (bankDetail && isValidObjectId(bankDetail)) {
+            updateObj.bankDetail = bankDetail;
+        }
+
+        if (Array.isArray(items) && items?.length) {
+            updateObj.items = items.filter(item => isValidObjectId(item))
+        }
+
+        const item = await Item.findByIdAndUpdate(id, {
+            $set: updateObj
+        }, { new: true })
+
+        if (!item) {
+            return res.status(500).json({ msg: 'Unable to update item' })
+        }
+
+        res.status(200).json({ msg: 'success', result: item })
+    } catch (error) {
+        console.error(error)
+        res.status(500).json({ msg: "Internal Server Error" })
+    }
+}
+
+
+quoteCtrl.getAQuotation = async (req, res) => {
+    try {
+        const { id } = req.params;
+        if (!isValidObjectId(id)) { return res.status(400).json({ msg: "Invalid Id" }) }
+
+        const quotation = await Quotation.findById(id);
+        if (!quotation) {
+            return res.status(404).json({ msg: "quotation Not Found" })
+        }
+
+        res.status(200).json({ msg: 'success', result: quotation })
+
+    } catch (error) {
+        console.error(error)
+        res.status(500).json({ msg: "Internal Server Error" })
+    }
+}
+
+quoteCtrl.getAllQuotations = async (req, res) => {
+    try {
+        //search query;
+        const searchQuery = req.query.search;
+        const name = req.query.name;
+
+        // Paginators
+        const page = req.query.page;
+        const entries = req.query.entries;
+
+        const filters = {}
+
+        if (searchQuery) { filters.name = { $regex: new RegExp(searchQuery, "i") } }
+        if (name) { filters.name = name }
+
+        const quotations = await Quotation.find(filters)
+            .populate('from', '_id name')
+            .populate('bankDetail')
+            .populate('items')
+            .sort({ createdAt: -1 })
+            .skip((page - 1) * entries)
+            .limit(entries)
+
+        res.status(200).json({ msg: 'success', result: quotations })
+
+    } catch (error) {
+        console.error(error)
+        res.status(500).json({ msg: "Internal Server Error" })
+    }
+}
+
+
+quoteCtrl.deleteAQuotation = async (req, res) => {
+    try {
+        const { id } = req.params;
+        if (!isValidObjectId(id)) { return res.status(400).json({ msg: "Invalid Id" }) }
+
+        const quotation = await Quotation.findByIdAndDelete(id);
+        if (!quotation) {
             return res.status(500).json({ msg: "Unable to delete item" })
         }
 
