@@ -1,5 +1,6 @@
 const { isValidObjectId } = require("mongoose");
 const { Item } = require("../models/Item");
+const { Section } = require("../models/Section");
 const { Quotation } = require("../models/Quotation");
 
 const quoteCtrl = {};
@@ -47,7 +48,7 @@ quoteCtrl.updateItem = async (req, res) => {
         const updateObj = {};
 
         for (const key of Object.keys(rest)) {
-            if ( rest[key]?.trim()) {
+            if (rest[key]?.trim()) {
                 updateObj[key] = rest[key];
             }
         }
@@ -77,7 +78,9 @@ quoteCtrl.getAnItem = async (req, res) => {
         const { id } = req.params;
         if (!isValidObjectId(id)) { return res.status(400).json({ msg: "Invalid Id" }) }
 
-        const item = await Item.findById(id);
+        const item = await Item.findById(id)
+            .populate('costCode', '_id name')
+
         if (!item) {
             return res.status(404).json({ msg: "item Not Found" })
         }
@@ -137,11 +140,157 @@ quoteCtrl.deleteAnItem = async (req, res) => {
     }
 }
 
+
+// Section CRUD
+
+quoteCtrl.createSection = async (req, res) => {
+    try {
+        const { name, parent } = req.body;
+
+        if (!name?.trim()) {
+            return res.status(400).json({ msg: 'Insufficient data' })
+        }
+
+        const createObj = {
+            name, parent
+        }
+
+        if (parent && isValidObjectId(parent)) {
+            createObj.parent = parent
+        }
+
+        const section = await Section.create(createObj);
+        if (!section) {
+            return res.status(500).json({ msg: 'Unable to create section' })
+        }
+
+        res.status(200).json({ msg: 'success' })
+
+    } catch (error) {
+        console.error(error)
+        res.status(500).json({ msg: "Internal Server Error" })
+    }
+}
+
+quoteCtrl.updateSection = async (req, res) => {
+    try {
+        const { id } = req.params;
+        if (!isValidObjectId(id)) { return res.status(400).json({ msg: "Invalid Id" }) }
+
+        const { name, parent, children, items } = req.body;
+
+        const updateObj = {};
+
+        if (name?.trim()) {
+            updateObj.name = name;
+        }
+
+        if (parent && isValidObjectId(parent)) {
+            updateObj.parent = parent;
+        }
+
+        if (Array.isArray(children) && children?.length) {
+            updateObj.children = children.filter((child) => isValidObjectId(child))
+        }
+
+        if (Array.isArray(items) && items?.length) {
+            updateObj.items = items.filter((item) => isValidObjectId(item))
+        }
+
+        const section = await Section.findByIdAndUpdate(id, {
+            $set: updateObj
+        }, { new: true })
+
+        if (!section) {
+            return res.status(500).json({ msg: 'Unable to update section' })
+        }
+
+        res.status(200).json({ msg: 'success', result: section })
+
+    } catch (error) {
+        console.error(error)
+        res.status(500).json({ msg: "Internal Server Error" })
+    }
+}
+
+quoteCtrl.getASection = async (req, res) => {
+    try {
+        const { id } = req.params;
+        if (!isValidObjectId(id)) { return res.status(400).json({ msg: "Invalid Id" }) }
+
+        const section = await Section.findById(id)
+            .populate('children')
+            .populate('items')
+
+
+        if (!section) {
+            return res.status(404).json({ msg: "section Not Found" })
+        }
+
+        res.status(200).json({ msg: 'success', result: section })
+
+    } catch (error) {
+        console.error(error)
+        res.status(500).json({ msg: "Internal Server Error" })
+    }
+}
+
+quoteCtrl.getAllSections = async (req, res) => {
+    try {
+        //search query;
+        const searchQuery = req.query.search;
+        const name = req.query.name;
+
+        // Paginators
+        const page = req.query.page;
+        const entries = req.query.entries;
+
+        const filters = {}
+
+        if (searchQuery) { filters.name = { $regex: new RegExp(searchQuery, "i") } }
+        if (name) { filters.name = name }
+
+        const sections = await Section.find(filters)
+            .populate('children')
+            .populate('items')
+            .sort({ createdAt: -1 })
+            .skip((page - 1) * entries)
+            .limit(entries)
+
+        res.status(200).json({ msg: 'success', result: sections })
+
+    } catch (error) {
+        console.error(error)
+        res.status(500).json({ msg: "Internal Server Error" })
+    }
+}
+
+
+quoteCtrl.deleteASection = async (req, res) => {
+    try {
+        const { id } = req.params;
+        if (!isValidObjectId(id)) { return res.status(400).json({ msg: "Invalid Id" }) }
+
+        const section = await Section.findByIdAndDelete(id);
+
+        if (!section) {
+            return res.status(500).json({ msg: "Unable to delete section" })
+        }
+
+        res.status(200).json({ msg: 'success' })
+
+    } catch (error) {
+        console.error(error)
+        res.status(500).json({ msg: "Internal Server Error" })
+    }
+}
+
 // QUOTATION CRUD
 
 quoteCtrl.createQuotation = async (req, res) => {
     try {
-        const { from, name, number, date, party, extraCharges, discount, terms, items } = req.body;
+        const { from, name, number, date, party, extraCharges,
+            discount, terms, sections, items } = req.body;
 
         if (!from || !isValidObjectId(from)) { return res.status(400).json({ msg: 'Invalid id' }) }
 
@@ -151,6 +300,10 @@ quoteCtrl.createQuotation = async (req, res) => {
 
         if (bankDetail && isValidObjectId(bankDetail)) {
             createObj.bankDetail = bankDetail
+        }
+
+        if (Array.isArray(sections) && sections?.length) {
+            createObj.sections = sections.filter(section => isValidObjectId(section))
         }
 
         if (Array.isArray(items) && items?.length) {
@@ -177,12 +330,12 @@ quoteCtrl.updateQuotation = async (req, res) => {
         const { id } = req.params;
         if (!isValidObjectId(id)) { return res.status(400).json({ msg: "Invalid Id" }) }
 
-        const { number, party, bankDetail, items, ...rest } = req.body;
+        const { number, party, bankDetail, sections, items, ...rest } = req.body;
 
         const updateObj = {};
 
         for (const key of Object.keys(rest)) {
-          if (typeof rest[key] === 'string' && rest[key]?.trim()) {
+            if (typeof rest[key] === 'string' && rest[key]?.trim()) {
                 updateObj[key] = rest[key];
             }
             else if (typeof rest[key] === 'number') {
@@ -190,23 +343,27 @@ quoteCtrl.updateQuotation = async (req, res) => {
             }
         }
 
-        if(number && typeof number.startNum === 'number'){
+        if (number && typeof number.startNum === 'number') {
             updateObj.number = {
-                prefix : number?.prefix,
-                startNum : number?.startNum,
+                prefix: number?.prefix,
+                startNum: number?.startNum,
             }
         }
 
-        if(party && party?.name && party?.mobile && party?.type ){
+        if (party && party?.name && party?.mobile && party?.type) {
             updateObj.party = {
-                name : party.name,
-                mobile : party.mobile,
-                type : party.type,
+                name: party.name,
+                mobile: party.mobile,
+                type: party.type,
             }
         }
 
         if (bankDetail && isValidObjectId(bankDetail)) {
             updateObj.bankDetail = bankDetail;
+        }
+
+        if (Array.isArray(sections) && sections?.length) {
+            updateObj.sections = sections.filter(section => isValidObjectId(section))
         }
 
         if (Array.isArray(items) && items?.length) {
@@ -234,7 +391,13 @@ quoteCtrl.getAQuotation = async (req, res) => {
         const { id } = req.params;
         if (!isValidObjectId(id)) { return res.status(400).json({ msg: "Invalid Id" }) }
 
-        const quotation = await Quotation.findById(id);
+        const quotation = await Quotation.findById(id)
+            .populate('from', '_id name title phone role')
+            .populate('bankDetail', '_id accHolder bankName')
+            .populate('sections')
+            .populate('items')
+
+
         if (!quotation) {
             return res.status(404).json({ msg: "quotation Not Found" })
         }
@@ -263,8 +426,9 @@ quoteCtrl.getAllQuotations = async (req, res) => {
         if (name) { filters.name = name }
 
         const quotations = await Quotation.find(filters)
-            .populate('from', '_id name')
+            .populate('from', '_id name title phone role')
             .populate('bankDetail')
+            .populate('sections')
             .populate('items')
             .sort({ createdAt: -1 })
             .skip((page - 1) * entries)

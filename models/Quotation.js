@@ -24,6 +24,8 @@ const QuotationSchema = new Schema({
     terms: { type: String , trim: true},
     bankDetail: { type: Schema.Types.ObjectId , ref:'BankDetail'},
 
+    sections: [{ type: Schema.Types.ObjectId, ref: 'Section' }],
+
     items:[{type:Schema.Types.ObjectId , ref:'Item'}],
 
    
