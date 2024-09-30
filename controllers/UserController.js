@@ -3,6 +3,8 @@ const { User } = require("../models/User");
 const { firebaseController } = require("../controllers/FirebaseController")
 const bcrypt = require("bcrypt");
 const { Feedback } = require("../models/Feedback");
+const { Company } = require("../models/Company");
+const { BankDetail } = require("../models/BankDetail");
 
 
 const userCtrl = {}
@@ -98,7 +100,7 @@ userCtrl.postFeedback = async (req, res) => {
 
         const createObj = {}
 
-        if(content?.trim()){createObj.content = content }
+        if (content?.trim()) { createObj.content = content }
 
         if (req.file) {
             try {
@@ -118,7 +120,7 @@ userCtrl.postFeedback = async (req, res) => {
 
         const feedback = await Feedback.create(createObj)
 
-        if(!feedback){
+        if (!feedback) {
             return res.status(500).json({ msg: "Unable to post feedback" })
         }
 
@@ -129,5 +131,242 @@ userCtrl.postFeedback = async (req, res) => {
         res.status(500).json({ msg: "Internal Server Error" })
     }
 }
+
+userCtrl.createCompany = async (req, res) => {
+    try {
+        const { name, city, address, phone,
+            gstNum, panNum } = req.body;
+
+        if (!name?.trim()) {
+            return res.status(400).json({ msg: 'Invalid name' })
+        }
+
+        const createObj = {
+            name, city, address, phone,
+            gstNum, panNum
+        }
+
+        if (req.file) {
+            try {
+                const { publicUrl, fileName } = await firebaseController.uploadFileToFirebase(req.file, process.env.USER_FOLDER_PATH);
+
+                createObj.image = {
+                    name: fileName,
+                    location: publicUrl
+                }
+            } catch (error) {
+                console.log(error)
+            }
+        }
+
+        const company = await Company.create(createObj)
+
+        if (!company) {
+            return res.status(500).json({ msg: 'Unable to create' })
+        }
+
+        res.status(200).json({ msg: 'success', company })
+
+    } catch (error) {
+        console.error(error)
+        res.status(500).json({ msg: "Internal Server Error" })
+    }
+}
+
+userCtrl.updateCompany = async (req, res) => {
+    try {
+        const { id } = req.params;
+
+        const company = await Company.findById(id)
+
+        const updateObj = {}
+
+        if (req.file) {
+            try {
+                if (company?.image?.name) {
+                    await firebaseController.deleteFileFromFirebase(company.image.name);
+                }
+
+                const { publicUrl, fileName } = await firebaseController.uploadFileToFirebase(req.file, process.env.USER_FOLDER_PATH);
+
+                updateObj.image = {
+                    name: fileName,
+                    location: publicUrl
+                }
+
+            } catch (error) {
+                console.log(error)
+            }
+        }
+
+        for (const key of Object.keys(req.body)) {
+            const value = req.body[key];
+
+            if (value === 'string' && value?.trim()) {
+                updateObj[key] = value
+            }
+        }
+
+        const updatedCompany = await Company.findByIdAndUpdate(id, {
+            $set: updateObj
+        },
+            { new: true }
+        )
+
+        if (!updatedCompany) {
+            return res.status(500).json({ msg: 'Unable to create' })
+        }
+
+        res.status(200).json({ msg: 'success', company: updatedCompany })
+
+    } catch (error) {
+        console.error(error)
+        res.status(500).json({ msg: "Internal Server Error" })
+    }
+}
+
+userCtrl.getACompany = async (req, res) => {
+    try {
+        const { id } = req.params;
+        if (!isValidObjectId(id)) { return res.status(400).json({ msg: "Invalid Id" }) }
+
+        const company = await Company.findById(id)
+
+        if (!company) {
+            return res.status(404).json({ msg: "company Not Found" })
+        }
+
+        res.status(200).json({ msg: 'success', result: company })
+
+    } catch (error) {
+        console.error(error)
+        res.status(500).json({ msg: "Internal Server Error" })
+    }
+}
+
+
+userCtrl.deleteACompany = async (req, res) => {
+    try {
+        const { id } = req.params;
+        if (!isValidObjectId(id)) { return res.status(400).json({ msg: "Invalid Id" }) }
+
+        const company = await Company.findByIdAndDelete(id);
+
+        if (!company) {
+            return res.status(500).json({ msg: "Unable to delete company" })
+        }
+
+        res.status(200).json({ msg: 'success' })
+
+    } catch (error) {
+        console.error(error)
+        res.status(500).json({ msg: "Internal Server Error" })
+    }
+}
+
+
+// Bank Detail CRUD
+
+userCtrl.createBankDetail = async (req, res) => {
+    try {
+        const { accHolder, accNum, ifsc, bankName,
+            bankAddress, ibanNum, upiId } = req.body;
+
+        if (!accNum?.trim()) {
+            return res.status(400).json({ msg: 'Invalid name' })
+        }
+
+        const createObj = {
+            accHolder, accNum, ifsc, bankName,
+            bankAddress, ibanNum, upiId
+        }
+
+        const bankDetail = await BankDetail.create(createObj)
+
+        if (!bankDetail) {
+            return res.status(500).json({ msg: 'Unable to create' })
+        }
+
+        res.status(200).json({ msg: 'success', bankDetail })
+
+    } catch (error) {
+        console.error(error)
+        res.status(500).json({ msg: "Internal Server Error" })
+    }
+}
+
+userCtrl.updateBankDetail = async (req, res) => {
+    try {
+        const { id } = req.params;
+
+        const updateObj = {}
+
+        for (const key of Object.keys(req.body)) {
+            const value = req.body[key];
+
+            if (value === 'string' && value?.trim()) {
+                updateObj[key] = value
+            }
+        }
+
+        const updatedBankDetail = await BankDetail.findByIdAndUpdate(id, {
+            $set: updateObj
+        },
+            { new: true }
+        )
+
+        if (!updatedBankDetail) {
+            return res.status(500).json({ msg: 'Unable to create' })
+        }
+
+        res.status(200).json({ msg: 'success', bankDetail: updatedBankDetail })
+
+    } catch (error) {
+        console.error(error)
+        res.status(500).json({ msg: "Internal Server Error" })
+    }
+}
+
+
+userCtrl.getABankDetail = async (req, res) => {
+    try {
+
+        const { id } = req.params;
+        if (!isValidObjectId(id)) { return res.status(400).json({ msg: "Invalid Id" }) }
+
+        const bankDetail = await BankDetail.findById(id);
+
+        if (!bankDetail) {
+            return res.status(404).json({ msg: "Bank Detail not Found" })
+        }
+
+        res.status(200).json({ msg: 'success', result: bankDetail })
+
+    } catch (error) {
+        console.error(error)
+        res.status(500).json({ msg: "Internal Server Error" })
+    }
+}
+
+
+userCtrl.deleteABankDetail = async (req, res) => {
+    try {
+        const { id } = req.params;
+        if (!isValidObjectId(id)) { return res.status(400).json({ msg: "Invalid Id" }) }
+
+        const BankDetail = await BankDetail.findByIdAndDelete(id);
+
+        if (!BankDetail) {
+            return res.status(500).json({ msg: "Unable to delete BankDetail" })
+        }
+
+        res.status(200).json({ msg: 'success' })
+
+    } catch (error) {
+        console.error(error)
+        res.status(500).json({ msg: "Internal Server Error" })
+    }
+}
+
 
 module.exports = { userCtrl }
