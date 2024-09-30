@@ -4,10 +4,36 @@ const { firebaseController } = require("../controllers/FirebaseController")
 const bcrypt = require("bcrypt");
 const { Feedback } = require("../models/Feedback");
 const { Company } = require("../models/Company");
-const { BankDetail } = require("../models/BankDetail");
+const { BankAccount } = require("../models/BankAccount");
 
 
 const userCtrl = {}
+
+userCtrl.getProfile = async (req, res) => {
+    try {
+        const { id } = req.params;
+        if (!isValidObjectId(id)) { return res.status(400).json({ msg: "Invalid Id" }) }
+
+        const user = await User.findById(id);
+
+        if (!user) {
+            return res.status(404).json({ msg: 'Unable to find user' })
+        }
+
+        const profile = {
+            name: user?.name,
+            title: user?.title,
+            phone: user?.phone,
+            image: user?.image,
+            role: user?.role,
+        }
+
+        res.status(200).json({ msg: 'success', profile })
+    } catch (error) {
+        console.log(error)
+        res.status(200).json({ msg: "Internal Server Error" })
+    }
+}
 
 userCtrl.editProfile = async (req, res) => {
     try {
@@ -134,15 +160,33 @@ userCtrl.postFeedback = async (req, res) => {
 
 userCtrl.createCompany = async (req, res) => {
     try {
-        const { name, city, address, phone,
+        const { user, name, city, address, phone,
             gstNum, panNum } = req.body;
+
+        if (!isValidObjectId(user)) {
+            return res.status(400).json({ msg: 'Invalid user id' })
+        }
+
+        const existingUser = await User.findById(user);
+
+        if (!existingUser) {
+            return res.status(404).json({ msg: 'User not found' })
+        }
+
+        if (existingUser?.company && isValidObjectId(existingUser?.company)) {
+            const existingCompany = await Company.findById(existingUser?.company);
+
+            if (existingCompany) {
+                return res.status(409).json({ msg: 'Company already exists' })
+            }
+        }
 
         if (!name?.trim()) {
             return res.status(400).json({ msg: 'Invalid name' })
         }
 
         const createObj = {
-            name, city, address, phone,
+            user, name, city, address, phone,
             gstNum, panNum
         }
 
@@ -164,6 +208,10 @@ userCtrl.createCompany = async (req, res) => {
         if (!company) {
             return res.status(500).json({ msg: 'Unable to create' })
         }
+
+        await User.findByIdAndUpdate(user, {
+            $set: { company: company?._id }
+        })
 
         res.status(200).json({ msg: 'success', company })
 
@@ -231,6 +279,8 @@ userCtrl.getACompany = async (req, res) => {
         if (!isValidObjectId(id)) { return res.status(400).json({ msg: "Invalid Id" }) }
 
         const company = await Company.findById(id)
+        .populate('user', '_id name')
+        .populate('bankAccounts')
 
         if (!company) {
             return res.status(404).json({ msg: "company Not Found" })
@@ -265,29 +315,39 @@ userCtrl.deleteACompany = async (req, res) => {
 }
 
 
-// Bank Detail CRUD
+// Bank Account CRUD
 
-userCtrl.createBankDetail = async (req, res) => {
+userCtrl.createBankAccount = async (req, res) => {
     try {
-        const { accHolder, accNum, ifsc, bankName,
+        const { company, holder, number, ifsc, bankName,
             bankAddress, ibanNum, upiId } = req.body;
 
-        if (!accNum?.trim()) {
-            return res.status(400).json({ msg: 'Invalid name' })
+        if (!number?.trim()) {
+            return res.status(400).json({ msg: 'Invalid account number' })
         }
 
         const createObj = {
-            accHolder, accNum, ifsc, bankName,
+            holder, number, ifsc, bankName,
             bankAddress, ibanNum, upiId
         }
 
-        const bankDetail = await BankDetail.create(createObj)
+        if (company && isValidObjectId(company)) {
+            createObj.company = company;
+        }
 
-        if (!bankDetail) {
+        const bankAccount = await BankAccount.create(createObj)
+
+        if (!bankAccount) {
             return res.status(500).json({ msg: 'Unable to create' })
         }
 
-        res.status(200).json({ msg: 'success', bankDetail })
+        if (bankAccount?.company && isValidObjectId(bankAccount.company)) {
+            await Company.findByIdAndUpdate(bankAccount.company, {
+                $push: { bankAccounts: bankAccount?._id }
+            })
+        }
+
+        res.status(200).json({ msg: 'success', bankAccount })
 
     } catch (error) {
         console.error(error)
@@ -295,7 +355,7 @@ userCtrl.createBankDetail = async (req, res) => {
     }
 }
 
-userCtrl.updateBankDetail = async (req, res) => {
+userCtrl.updateBankAccount = async (req, res) => {
     try {
         const { id } = req.params;
 
@@ -309,17 +369,17 @@ userCtrl.updateBankDetail = async (req, res) => {
             }
         }
 
-        const updatedBankDetail = await BankDetail.findByIdAndUpdate(id, {
+        const updatedBankAccount = await BankAccount.findByIdAndUpdate(id, {
             $set: updateObj
         },
             { new: true }
         )
 
-        if (!updatedBankDetail) {
+        if (!updatedBankAccount) {
             return res.status(500).json({ msg: 'Unable to create' })
         }
 
-        res.status(200).json({ msg: 'success', bankDetail: updatedBankDetail })
+        res.status(200).json({ msg: 'success', bankAccount: updatedBankAccount })
 
     } catch (error) {
         console.error(error)
@@ -328,19 +388,47 @@ userCtrl.updateBankDetail = async (req, res) => {
 }
 
 
-userCtrl.getABankDetail = async (req, res) => {
+userCtrl.getABankAccount = async (req, res) => {
     try {
 
         const { id } = req.params;
         if (!isValidObjectId(id)) { return res.status(400).json({ msg: "Invalid Id" }) }
 
-        const bankDetail = await BankDetail.findById(id);
+        const bankAccount = await BankAccount.findById(id);
 
-        if (!bankDetail) {
-            return res.status(404).json({ msg: "Bank Detail not Found" })
+        if (!bankAccount) {
+            return res.status(404).json({ msg: "Bank Account not Found" })
         }
 
-        res.status(200).json({ msg: 'success', result: bankDetail })
+        res.status(200).json({ msg: 'success', result: bankAccount })
+
+    } catch (error) {
+        console.error(error)
+        res.status(500).json({ msg: "Internal Server Error" })
+    }
+}
+
+userCtrl.getAllBankAccounts = async (req, res) => {
+    try {
+        //search query;
+        const searchQuery = req.query.search;
+        const bankName = req.query.bankName;
+
+        // Paginators
+        const page = req.query.page;
+        const entries = req.query.entries;
+
+        const filters = {}
+
+        if (searchQuery) { filters.bankName = { $regex: new RegExp(searchQuery, "i") } }
+        if (bankName) { filters.bankName = bankName }
+
+        const bankAccounts = await BankAccount.find(filters)
+            .sort({ bankName: 1 })
+            .skip((page - 1) * entries)
+            .limit(entries)
+
+        res.status(200).json({ msg: 'success', result: bankAccounts })
 
     } catch (error) {
         console.error(error)
@@ -349,15 +437,15 @@ userCtrl.getABankDetail = async (req, res) => {
 }
 
 
-userCtrl.deleteABankDetail = async (req, res) => {
+userCtrl.deleteABankAccount = async (req, res) => {
     try {
         const { id } = req.params;
         if (!isValidObjectId(id)) { return res.status(400).json({ msg: "Invalid Id" }) }
 
-        const BankDetail = await BankDetail.findByIdAndDelete(id);
+        const bankAccount = await BankAccount.findByIdAndDelete(id);
 
-        if (!BankDetail) {
-            return res.status(500).json({ msg: "Unable to delete BankDetail" })
+        if (!bankAccount) {
+            return res.status(500).json({ msg: "Unable to delete Bank Account" })
         }
 
         res.status(200).json({ msg: 'success' })

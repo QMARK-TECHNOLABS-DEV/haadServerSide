@@ -3,10 +3,16 @@ const { libRouter } = require("./v1/library");
 const { quoteRouter } = require("./v1/quotations");
 const { uploadsRouter } = require("./v1/uploads");
 const { userRouter } = require("./v1/users");
+const { authMiddleware } = require("../middlewares/authMiddleware")
+const { userChecker } = require("../middlewares/userChecker")
 
 const v1Router = require("express").Router();
 
 v1Router.use('/auth', authRouter)
+
+v1Router.use(authMiddleware)
+v1Router.use(userChecker)
+
 v1Router.use('/library', libRouter)
 v1Router.use('/quotations', quoteRouter)
 v1Router.use('/uploads', uploadsRouter)

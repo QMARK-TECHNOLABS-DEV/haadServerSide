@@ -5,6 +5,7 @@ const userRouter = require('express').Router();
 
 const upload = multer();
 
+userRouter.get('/profile/:id', userCtrl.getProfile)
 userRouter.put('/profile/:id', upload.single('image'), userCtrl.editProfile)
 userRouter.put('/change-password', userCtrl.changePassword)
 userRouter.post('/feedbacks', upload.single('media'), userCtrl.postFeedback)
@@ -14,9 +15,9 @@ userRouter.get('/company/:id', userCtrl.getACompany)
 userRouter.put('/company/:id', upload.single('image'), userCtrl.updateCompany)
 userRouter.delete('/company/:id', userCtrl.deleteACompany)
 
-userRouter.post('/bank-detail', userCtrl.createBankDetail)
-userRouter.get('/bank-detail/:id', userCtrl.getABankDetail)
-userRouter.put('/bank-detail/:id', userCtrl.updateBankDetail)
-userRouter.delete('/bank-detail/:id', userCtrl.deleteABankDetail)
+userRouter.post('/bank-account', userCtrl.createBankAccount)
+userRouter.get('/bank-account/:id', userCtrl.getABankAccount)
+userRouter.put('/bank-account/:id', userCtrl.updateBankAccount)
+userRouter.delete('/bank-account/:id', userCtrl.deleteABankAccount)
 
 module.exports = { userRouter }

@@ -2,6 +2,7 @@ const mongoose = require("mongoose");
 const Schema = mongoose.Schema;
 
 const CompanySchema = new Schema({
+    user : {type: Schema.Types.ObjectId, ref: 'User'},
     name: { type: String , trim: true, required: true},
     city: { type: String , trim: true},
     address: { type: String , trim: true},
@@ -13,6 +14,8 @@ const CompanySchema = new Schema({
         location: { type: String },
         name: { type: String },
     },
+
+    bankAccounts: [{ type: Schema.Types.ObjectId, ref: 'BankAccount' }],
 
 }, { timestamps: true })
 
