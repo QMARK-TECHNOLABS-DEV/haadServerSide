@@ -16,6 +16,11 @@ const ProjectSchema = new Schema({
         }
     ],
 
+    files: [{
+        location: { type: String },
+        name: { type: String },
+    }],
+
     status:{type:String, enum:['ongoing', 'pending']}
 
 }, { timestamps: true });

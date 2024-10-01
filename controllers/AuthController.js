@@ -3,7 +3,9 @@ const OtpModel = require("../models/Otp");
 const { User } = require("../models/User");
 const bcrypt = require("bcrypt")
 const jwt = require("jsonwebtoken");
-const { generateAccessToken, generateRefreshToken } = require("../middlewares/tokenMiddlewares")
+const { generateAccessToken, generateRefreshToken } = require("../middlewares/tokenMiddlewares");
+const { Party } = require("../models/Party");
+const { Company } = require("../models/Company");
 
 const authCtrl = {}
 // Signup with Phone number and OTP => set password => direct login
@@ -107,9 +109,10 @@ authCtrl.sendOtpToSignUp = async (req, res) => {
     }
 }
 
+
 authCtrl.verifyOtpToSignUp = async (req, res) => {
     try {
-        const { otp, phone } = req.body;
+        const { otp, phone, name, profession } = req.body;
 
         // verify OTP 
 
@@ -127,12 +130,17 @@ authCtrl.verifyOtpToSignUp = async (req, res) => {
 
         // when otp is valid and phone number is new then create a user
 
-        const user = await User.create({ phone })
+        const user = await User.create({ phone, name, profession, role: 'party' })
 
         if (!user) {
             return res.status(500).json({ msg: 'Unable to create user' })
         }
 
+        // create a party doc for the user with the type 'staff';
+
+        await Party.create({
+            name, phone, type: 'staff'
+        })
 
         res.status(200).json({ msg: 'success', userId: user?._id })
     } catch (error) {
@@ -244,7 +252,42 @@ authCtrl.logout = async (req, res) => {
         res.status(200).json({ msg: "logged out", userInfo: null, accessToken: null, refreshToken: null })
     } catch (error) {
         console.error(error)
-        res.status(500).json({ msg: "Something went wrong" })
+        res.status(500).json({ msg: "Internal Server Error" })
+    }
+}
+
+
+authCtrl.createSuperAdmin = async (req, res) => {
+    try {
+        const { phone, name, companyName } = req.body;
+
+        const existingUser = await User.findOne({ phone }).lean();
+        if (existingUser) return res.status(409).json({
+            msg: "User with the phone number already exists"
+        })
+
+        const user = await User.create({ phone, name, role: 'super' })
+
+        if (!user) {
+            return res.status(500).json({ msg: 'Unable to create user' })
+        }
+
+        // create a party doc for the user with the type 'staff';
+
+        await Party.create({
+            name, phone, type: 'staff'
+        })
+
+        await Company.create({
+            user: user?._id,
+            name: companyName,
+            phone: phone,
+        })
+
+        res.status(200).json({ msg: 'success', userId: user?._id })
+    } catch (error) {
+        console.error(error)
+        res.status(500).json({ msg: "Internal Server Error" })
     }
 }
 

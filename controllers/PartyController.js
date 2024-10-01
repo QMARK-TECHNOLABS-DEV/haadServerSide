@@ -2,6 +2,7 @@ const { isValidObjectId } = require("mongoose");
 const { GST } = require("../models/Gst");
 const { Identity } = require("../models/Identity");
 const { Party } = require("../models/Party");
+const { firebaseController } = require("./FirebaseController");
 
 const partyCtrl = {};
 
@@ -224,6 +225,19 @@ partyCtrl.createParty = async (req, res) => {
 
         const createObj = {name, phone, type};
 
+        if (req.file) {
+            try {
+                const { publicUrl, fileName } = await firebaseController.uploadFileToFirebase(req.file, process.env.USER_FOLDER_PATH);
+
+                createObj.image = {
+                    name: fileName,
+                    location: publicUrl
+                }
+            } catch (error) {
+                console.log(error)
+            }
+        }
+
         const party = await Party.create(createObj)
 
         if (!party) {
@@ -254,15 +268,35 @@ partyCtrl.updateParty = async (req, res) => {
             }
         }
 
-        const party = await Party.findByIdAndUpdate(id, {
+        const party = await Party.findById(id)
+
+        if (req.file) {
+            try {
+                if (party?.image?.name) {
+                    await firebaseController.deleteFileFromFirebase(party.image.name);
+                }
+
+                const { publicUrl, fileName } = await firebaseController.uploadFileToFirebase(req.file, process.env.USER_FOLDER_PATH);
+
+                updateObj.image = {
+                    name: fileName,
+                    location: publicUrl
+                }
+
+            } catch (error) {
+                console.log(error)
+            }
+        }
+
+        const updatedParty = await Party.findByIdAndUpdate(id, {
             $set: updateObj
         }, { new: true })
 
-        if (!party) {
+        if (!updatedParty) {
             return res.status(500).json({ msg: 'Unable to update party' })
         }
 
-        res.status(200).json({ msg: 'success', result: party })
+        res.status(200).json({ msg: 'success', result: updatedParty })
 
     } catch (error) {
         console.error(error)
@@ -302,6 +336,10 @@ partyCtrl.deleteParty = async (req, res) => {
         const party = await Party.findByIdAndDelete(id);
         if (!party) {
             return res.status(500).json({ msg: "Unable to delete party" })
+        }
+
+        if (party?.image?.name) {
+            await firebaseController.deleteFileFromFirebase(party.image.name);
         }
 
         res.status(200).json({ msg: 'success' })

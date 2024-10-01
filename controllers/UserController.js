@@ -23,7 +23,7 @@ userCtrl.getProfile = async (req, res) => {
 
         const profile = {
             name: user?.name,
-            title: user?.title,
+            profession: user?.profession,
             phone: user?.phone,
             image: user?.image,
             role: user?.role,
@@ -36,12 +36,16 @@ userCtrl.getProfile = async (req, res) => {
     }
 }
 
+/* After verification add these fields => 
+    name, profession (Business Owner , Employee) 
+*/
+
 userCtrl.editProfile = async (req, res) => {
     try {
         const { id } = req.params;
         if (!isValidObjectId(id)) { return res.status(400).json({ msg: "Invalid Id" }) }
 
-        const { name, title } = req.body;
+        const { name, profession } = req.body;
 
         const user = await User.findById(id)
         if (!user) return res.status(404).json({ msg: "user not found" });
@@ -49,7 +53,7 @@ userCtrl.editProfile = async (req, res) => {
         const userUpdater = {};
 
         if (name?.trim()) { userUpdater.name = name }
-        if (title?.trim()) { userUpdater.title = title }
+        if (profession?.trim()) { userUpdater.profession = profession }
 
         if (req.file) {
             try {
@@ -168,12 +172,13 @@ userCtrl.createCompany = async (req, res) => {
             return res.status(400).json({ msg: 'Invalid user id' })
         }
 
-        const existingUser = await User.findById(user);
+        const existingUser = await User.findOne({ _id: user, role: 'super' });
 
         if (!existingUser) {
             return res.status(404).json({ msg: 'User not found' })
         }
 
+        // return if company already exists for the user (super admin)
         if (existingUser?.company && isValidObjectId(existingUser?.company)) {
             const existingCompany = await Company.findById(existingUser?.company);
 
@@ -280,8 +285,8 @@ userCtrl.getACompany = async (req, res) => {
         if (!isValidObjectId(id)) { return res.status(400).json({ msg: "Invalid Id" }) }
 
         const company = await Company.findById(id)
-        .populate('user', '_id name')
-        .populate('bankAccounts')
+            .populate('user', '_id name')
+            .populate('bankAccounts')
 
         if (!company) {
             return res.status(404).json({ msg: "company Not Found" })
@@ -305,6 +310,10 @@ userCtrl.deleteACompany = async (req, res) => {
 
         if (!company) {
             return res.status(500).json({ msg: "Unable to delete company" })
+        }
+
+        if (company?.image?.name) {
+            await firebaseController.deleteFileFromFirebase(company.image.name);
         }
 
         res.status(200).json({ msg: 'success' })
@@ -348,9 +357,9 @@ userCtrl.createBankAccount = async (req, res) => {
             })
         }
 
-        if(party && isValidObjectId(party)){
+        if (party && isValidObjectId(party)) {
             await Party.findByIdAndUpdate(party, {
-                $set: {bankAccount : bankAccount?._id}
+                $set: { bankAccount: bankAccount?._id }
             })
         }
 

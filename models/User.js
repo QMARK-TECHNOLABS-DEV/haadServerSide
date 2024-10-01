@@ -3,7 +3,7 @@ const Schema = mongoose.Schema;
 
 const userSchema = new Schema({
     name: { type: String, trim: true },
-    title: { type: String, trim: true },
+    profession: { type: String, trim: true },
 
     phone: { type: String, required: true, unique: true, trim: true },
     password: { type: String, trim: true },
@@ -13,7 +13,7 @@ const userSchema = new Schema({
         name: { type: String },
     },
 
-    role: { type: String, enum: ['super', 'admin', 'employee'] },
+    role: { type: String, enum: ['super', 'party'], default: 'party' },
     isBlocked: { type: Boolean, default: false },
 
     company: { type: Schema.Types.ObjectId, ref: 'Company', default: null },
