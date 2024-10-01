@@ -2,33 +2,32 @@ const mongoose = require("mongoose");
 const Schema = mongoose.Schema;
 
 const QuotationSchema = new Schema({
-    from:{type: Schema.Types.ObjectId, ref:'User', required:true},
-    name: { type: String , trim: true},
+    from: { type: Schema.Types.ObjectId, ref: 'User', required: true },
+    name: { type: String, trim: true },
 
     number: {
-        prefix: { type: String , trim: true},
+        prefix: { type: String, trim: true },
         startNum: { type: Number },
     },
 
     date: { type: Date },
 
-    party:{
-        name: { type: String , trim: true},
-        mobile: { type: String , trim: true},
-        type: { type: String , trim: true},
+    party: {
+        type: Schema.Types.ObjectId,
+        ref: 'Party'
     },
 
-    extraCharges:{type:Number},
-    discount:{type:Number},
+    extraCharges: { type: Number },
+    discount: { type: Number },
 
-    terms: { type: String , trim: true},
-    bankDetail: { type: Schema.Types.ObjectId , ref:'BankDetail'},
+    terms: { type: String, trim: true },
+    bankDetail: { type: Schema.Types.ObjectId, ref: 'BankDetail' },
 
     sections: [{ type: Schema.Types.ObjectId, ref: 'Section' }],
 
-    items:[{type:Schema.Types.ObjectId , ref:'Item'}],
+    items: [{ type: Schema.Types.ObjectId, ref: 'Item' }],
 
-   
+
 }, { timestamps: true })
 
 const Quotation = mongoose.model('Quotation', QuotationSchema);
