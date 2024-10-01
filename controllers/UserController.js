@@ -5,6 +5,7 @@ const bcrypt = require("bcrypt");
 const { Feedback } = require("../models/Feedback");
 const { Company } = require("../models/Company");
 const { BankAccount } = require("../models/BankAccount");
+const { Party } = require("../models/Party");
 
 
 const userCtrl = {}
@@ -319,7 +320,7 @@ userCtrl.deleteACompany = async (req, res) => {
 
 userCtrl.createBankAccount = async (req, res) => {
     try {
-        const { company, holder, number, ifsc, bankName,
+        const { company, party, holder, number, ifsc, bankName,
             bankAddress, ibanNum, upiId } = req.body;
 
         if (!number?.trim()) {
@@ -344,6 +345,12 @@ userCtrl.createBankAccount = async (req, res) => {
         if (bankAccount?.company && isValidObjectId(bankAccount.company)) {
             await Company.findByIdAndUpdate(bankAccount.company, {
                 $push: { bankAccounts: bankAccount?._id }
+            })
+        }
+
+        if(party && isValidObjectId(party)){
+            await Party.findByIdAndUpdate(party, {
+                $set: {bankAccount : bankAccount?._id}
             })
         }
 

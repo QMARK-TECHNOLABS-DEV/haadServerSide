@@ -1,5 +1,7 @@
+const { isValidObjectId } = require("mongoose");
 const { GST } = require("../models/Gst");
 const { Identity } = require("../models/Identity");
+const { Party } = require("../models/Party");
 
 const partyCtrl = {};
 
@@ -7,7 +9,7 @@ const partyCtrl = {};
 
 partyCtrl.createIdentity = async (req, res) => {
     try {
-        const { aadhaar, esi,uan, pan } = req.body;
+        const { aadhaar, esi,uan, pan , party} = req.body;
 
         if (!aadhaar?.trim()) {
             return res.status(400).json({ msg: "Invalid aadhaar" })
@@ -19,6 +21,12 @@ partyCtrl.createIdentity = async (req, res) => {
 
         if (!identity) {
             return res.status(500).json({ msg: 'Unable to create identity' })
+        }
+
+        if(party && isValidObjectId(party)){
+            await Party.findByIdAndUpdate(party, {
+                $set: {identity : identity?._id}
+            })
         }
 
         res.status(200).json({ msg: 'success', result: identity })
@@ -104,7 +112,7 @@ partyCtrl.deleteAnIdentity = async (req, res) => {
 
 partyCtrl.createGst = async (req, res) => {
     try {
-        const { number, businessName, state, billingAddress } = req.body;
+        const { number, businessName, state, billingAddress , party} = req.body;
 
         if (!number?.trim()) {
             return res.status(400).json({ msg: "Invalid number" })
@@ -117,6 +125,13 @@ partyCtrl.createGst = async (req, res) => {
         if (!gst) {
             return res.status(500).json({ msg: 'Unable to create gst' })
         }
+
+        if(party && isValidObjectId(party)){
+            await Party.findByIdAndUpdate(party, {
+                $set: {gst : gst?._id}
+            })
+        }
+
 
         res.status(200).json({ msg: 'success', result: gst })
 
@@ -185,6 +200,108 @@ partyCtrl.deleteGst = async (req, res) => {
         const gst = await GST.findByIdAndDelete(id);
         if (!gst) {
             return res.status(500).json({ msg: "Unable to delete gst" })
+        }
+
+        res.status(200).json({ msg: 'success' })
+
+    } catch (error) {
+        console.error(error)
+        res.status(500).json({ msg: "Internal Server Error" })
+    }
+}
+
+
+// Party CRUD
+
+partyCtrl.createParty = async (req, res) => {
+    try {
+        const { name, phone, type } = req.body;
+        // role field is to be added later while adding the party to a project
+
+        if (!name?.trim()) {
+            return res.status(400).json({ msg: "Invalid name" })
+        }
+
+        const createObj = {name, phone, type};
+
+        const party = await Party.create(createObj)
+
+        if (!party) {
+            return res.status(500).json({ msg: 'Unable to create party' })
+        }
+
+        res.status(200).json({ msg: 'success', result: party })
+
+    } catch (error) {
+        console.error(error)
+        res.status(500).json({ msg: "Internal Server Error" })
+    }
+}
+
+
+partyCtrl.updateParty = async (req, res) => {
+    try {
+        const { id } = req.params;
+        if (!isValidObjectId(id)) { return res.status(400).json({ msg: "Invalid Id" }) }
+
+        const updateObj = {};
+
+        for(const key of Object.keys(req.body)){
+            const value = req.body[key]
+
+            if(typeof value === 'string' && value.trim()){
+                updateObj[key] = value
+            }
+        }
+
+        const party = await Party.findByIdAndUpdate(id, {
+            $set: updateObj
+        }, { new: true })
+
+        if (!party) {
+            return res.status(500).json({ msg: 'Unable to update party' })
+        }
+
+        res.status(200).json({ msg: 'success', result: party })
+
+    } catch (error) {
+        console.error(error)
+        res.status(500).json({ msg: "Internal Server Error" })
+    }
+}
+
+
+partyCtrl.getAParty = async (req, res) => {
+    try {
+        const { id } = req.params;
+        if (!isValidObjectId(id)) { return res.status(400).json({ msg: "Invalid Id" }) }
+
+        const party = await Party.findById(id)
+        .populate('identity')
+        .populate('bankAccount')
+        .populate('gst')
+
+        if (!party) {
+            return res.status(404).json({ msg: "party Not Found" })
+        }
+
+        res.status(200).json({ msg: 'success', result: party })
+
+    } catch (error) {
+        console.error(error)
+        res.status(500).json({ msg: "Internal Server Error" })
+    }
+}
+
+
+partyCtrl.deleteParty = async (req, res) => {
+    try {
+        const { id } = req.params;
+        if (!isValidObjectId(id)) { return res.status(400).json({ msg: "Invalid Id" }) }
+
+        const party = await Party.findByIdAndDelete(id);
+        if (!party) {
+            return res.status(500).json({ msg: "Unable to delete party" })
         }
 
         res.status(200).json({ msg: 'success' })

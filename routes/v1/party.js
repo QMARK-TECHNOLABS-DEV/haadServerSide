@@ -13,4 +13,10 @@ partyRouter.put('/gst/:id', partyCtrl.updateGst)
 partyRouter.get('/gst/:id', partyCtrl.getAGst)
 partyRouter.delete('/gst/:id', partyCtrl.deleteGst)
 
+
+partyRouter.post('', partyCtrl.createParty)
+partyRouter.put('/:id', partyCtrl.updateParty)
+partyRouter.get('/:id', partyCtrl.getAParty)
+partyRouter.delete('/:id', partyCtrl.deleteParty)
+
 module.exports = {partyRouter}
