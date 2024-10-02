@@ -14,7 +14,7 @@ const MaterialRequestSchema = new Schema({
     ],
     entryBy: { type: Schema.Types.ObjectId, ref: 'Party' },
     project: { type: Schema.Types.ObjectId, ref: 'Project' },
-    notes: { type: String },
+    note: { type: String },
 
     files: [{
         location: { type: String },
