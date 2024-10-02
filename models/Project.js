@@ -23,10 +23,17 @@ const ProjectSchema = new Schema({
         }
     ],
 
-    materialEntries:[
+    usedMaterials:[
         {
             type: Schema.Types.ObjectId,
-            ref: 'MaterialEntry'
+            ref: 'MaterialUsed'
+        }
+    ],
+
+    receivedMaterials:[
+        {
+            type: Schema.Types.ObjectId,
+            ref: 'MaterialReceived'
         }
     ],
 

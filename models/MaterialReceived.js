@@ -1,10 +1,10 @@
 const mongoose = require("mongoose");
 const Schema = mongoose.Schema;
 
-const MaterialEntrySchema = new Schema({
-    type:{type:String, enum:['received', 'used']},
+const MaterialReceivedSchema = new Schema({
     date: { type: Date },
     party: { type: Schema.Types.ObjectId, ref: 'Party' },
+    challanNum: { type: Number },
     materials: [
         {
             material: { type: Schema.Types.ObjectId, ref: 'Material' },
@@ -12,7 +12,6 @@ const MaterialEntrySchema = new Schema({
         }
     ],
     notes: { type: String },
-    challanNum: { type: Number },
 
     entryBy: { type: Schema.Types.ObjectId, ref: 'Party' },
     project: { type: Schema.Types.ObjectId, ref: 'Project' },
@@ -24,7 +23,7 @@ const MaterialEntrySchema = new Schema({
     
 }, { timestamps: true });
 
-const MaterialEntry = mongoose.model('MaterialEntry', MaterialEntrySchema);
+const MaterialReceived = mongoose.model('MaterialReceived', MaterialReceivedSchema);
 
-module.exports = { MaterialEntry };
+module.exports = { MaterialReceived };
 
