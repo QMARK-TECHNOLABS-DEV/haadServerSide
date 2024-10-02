@@ -16,12 +16,33 @@ const ProjectSchema = new Schema({
         }
     ],
 
+    transactions:[
+        {
+            type: Schema.Types.ObjectId,
+            ref: 'Transaction'
+        }
+    ],
+
+    materialEntries:[
+        {
+            type: Schema.Types.ObjectId,
+            ref: 'MaterialEntry'
+        }
+    ],
+
+    tasks:[
+        {
+            type: Schema.Types.ObjectId,
+            ref: 'Task'
+        }
+    ],
+
     files: [{
         location: { type: String },
         name: { type: String },
     }],
 
-    status:{type:String, enum:['ongoing', 'pending']}
+    status:{type:String, enum:['not started', 'ongoing', 'completed']}
 
 }, { timestamps: true });
 

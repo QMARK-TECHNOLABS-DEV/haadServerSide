@@ -100,8 +100,8 @@ quoteCtrl.getAllItems = async (req, res) => {
         const name = req.query.name;
 
         // Paginators
-        const page = req.query.page;
-        const entries = req.query.entries;
+        const page = req.query.page || 1;
+        const entries = req.query.entries || 10;
 
         const filters = {}
 
@@ -242,8 +242,8 @@ quoteCtrl.getAllSections = async (req, res) => {
         const name = req.query.name;
 
         // Paginators
-        const page = req.query.page;
-        const entries = req.query.entries;
+        const page = req.query.page || 1;
+        const entries = req.query.entries || 10;
 
         const filters = {}
 
@@ -417,8 +417,8 @@ quoteCtrl.getAllQuotations = async (req, res) => {
         const name = req.query.name;
 
         // Paginators
-        const page = req.query.page;
-        const entries = req.query.entries;
+        const page = req.query.page || 1;
+        const entries = req.query.entries || 10;
 
         const filters = {}
 

@@ -1,5 +1,6 @@
 const { isValidObjectId } = require("mongoose");
 const { CostCode } = require("../models/CostCode");
+const { Material } = require("../models/Material");
 
 const libCtrl = {}
 
@@ -78,7 +79,9 @@ libCtrl.getACostCode = async (req, res) => {
         const { id } = req.params;
         if (!isValidObjectId(id)) { return res.status(400).json({ msg: "Invalid Id" }) }
 
-        const costcode = await CostCode.findById(id);
+        const costcode = await CostCode.findById(id)
+        .populate('parent', '_id name')
+
         if (!costcode) {
             return res.status(404).json({ msg: "Cost Code Not Found" })
         }
@@ -98,8 +101,8 @@ libCtrl.getAllCostCodes = async (req, res) => {
         const name = req.query.name;
 
         // Paginators
-        const page = req.query.page;
-        const entries = req.query.entries;
+        const page = req.query.page || 1;
+        const entries = req.query.entries || 10;
 
         const filters = {}
 
@@ -127,6 +130,146 @@ libCtrl.deleteACostCode = async (req, res) => {
 
         const costcode = await CostCode.findByIdAndDelete(id);
         if (!costcode) {
+            return res.status(500).json({ msg: "Unable to delete Cost Code" })
+        }
+
+        res.status(200).json({ msg: 'success' })
+
+    } catch (error) {
+        console.error(error)
+        res.status(500).json({ msg: "Internal Server Error" })
+    }
+}
+
+// Material CRUD
+
+libCtrl.createMaterial = async (req, res) => {
+    try {
+        const { name, unit, gst, costCode } = req.body;
+
+        if (!name?.trim()) {
+            return res.status(400).json({ msg: "Invalid name" })
+        }
+
+        const createObj = {name, unit, gst};
+
+        if (costCode && isValidObjectId(costCode)) {
+            createObj.costCode = costCode;
+        }
+
+        const material = await Material.create(createObj);
+
+        if (!material) {
+            return res.status(500).json({ msg: 'Unable to create' })
+        }
+
+        res.status(200).json({ msg: 'success', result: Material })
+
+    } catch (error) {
+        console.error(error)
+        res.status(500).json({ msg: "Internal Server Error" })
+    }
+}
+
+
+libCtrl.updateMaterial = async (req, res) => {
+    try {
+        const { id } = req.params;
+        if (!isValidObjectId(id)) { return res.status(400).json({ msg: "Invalid Id" }) }
+
+        const {costCode } = req.body;
+
+        const updateObj = {};
+
+        for(const key of Object.keys(req.body)){
+            const value = req.body[key]
+
+            if(value === 'string' && value?.trim()){
+                updateObj[key] = value;
+            }
+            else if(value === 'number'){
+                updateObj[key] = value;
+            }
+        }
+
+        if (costCode && isValidObjectId(costCode)) {
+            updateObj.costCode = costCode;
+        }
+
+        const material = await Material.findByIdAndUpdate(id, {
+            $set: updateObj
+        }, { new: true })
+
+        if (!material) {
+            return res.status(500).json({ msg: 'Unable to update' })
+        }
+
+        res.status(200).json({ msg: 'success', result: material })
+
+    } catch (error) {
+        console.error(error)
+        res.status(500).json({ msg: "Internal Server Error" })
+    }
+}
+
+
+libCtrl.getAMaterial = async (req, res) => {
+    try {
+        const { id } = req.params;
+        if (!isValidObjectId(id)) { return res.status(400).json({ msg: "Invalid Id" }) }
+
+        const material = await Material.findById(id)
+        .populate('costCode', '_id name')
+
+        if (!material) {
+            return res.status(404).json({ msg: "Material Not Found" })
+        }
+
+        res.status(200).json({ msg: 'success', result: material })
+
+    } catch (error) {
+        console.error(error)
+        res.status(500).json({ msg: "Internal Server Error" })
+    }
+}
+
+libCtrl.getAllMaterials = async (req, res) => {
+    try {
+        //search query;
+        const searchQuery = req.query.search;
+        const name = req.query.name;
+
+        // Paginators
+        const page = req.query.page || 1;
+        const entries = req.query.entries || 10;
+
+        const filters = {}
+
+        if (searchQuery) { filters.name = { $regex: new RegExp(searchQuery, "i") } }
+        if (name) { filters.name = name }
+
+        const materials = await Material.find(filters)
+            .populate('costCode', '_id name')
+            .sort({ createdAt: -1 })
+            .skip((page - 1) * entries)
+            .limit(entries)
+
+        res.status(200).json({ msg: 'success', result: materials })
+
+    } catch (error) {
+        console.error(error)
+        res.status(500).json({ msg: "Internal Server Error" })
+    }
+}
+
+libCtrl.deleteAMaterial = async (req, res) => {
+    try {
+        const { id } = req.params;
+        if (!isValidObjectId(id)) { return res.status(400).json({ msg: "Invalid Id" }) }
+
+        const material = await Material.findByIdAndDelete(id);
+
+        if (!material) {
             return res.status(500).json({ msg: "Unable to delete Cost Code" })
         }
 

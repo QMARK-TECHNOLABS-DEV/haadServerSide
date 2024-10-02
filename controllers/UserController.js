@@ -431,9 +431,9 @@ userCtrl.getAllBankAccounts = async (req, res) => {
         const bankName = req.query.bankName;
 
         // Paginators
-        const page = req.query.page;
-        const entries = req.query.entries;
-
+        const page = req.query.page || 1;
+        const entries = req.query.entries || 10;
+        
         const filters = {}
 
         if (searchQuery) { filters.bankName = { $regex: new RegExp(searchQuery, "i") } }
