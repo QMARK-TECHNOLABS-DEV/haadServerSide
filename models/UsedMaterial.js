@@ -1,7 +1,7 @@
 const mongoose = require("mongoose");
 const Schema = mongoose.Schema;
 
-const MaterialUsedSchema = new Schema({
+const UsedMaterialSchema = new Schema({
     entryBy: { type: Schema.Types.ObjectId, ref: 'Party' },
     date: { type: Date },
     project: { type: Schema.Types.ObjectId, ref: 'Project' },
@@ -9,6 +9,7 @@ const MaterialUsedSchema = new Schema({
     quantity: { type: Number },
 
     notes: { type: String },
+    
     files: [{
         location: { type: String },
         name: { type: String },
@@ -16,7 +17,7 @@ const MaterialUsedSchema = new Schema({
 
 }, { timestamps: true });
 
-const MaterialUsed = mongoose.model('MaterialUsed', MaterialUsedSchema);
+const UsedMaterial = mongoose.model('UsedMaterial', UsedMaterialSchema);
 
-module.exports = { MaterialUsed };
+module.exports = { UsedMaterial };
 

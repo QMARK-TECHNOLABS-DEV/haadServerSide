@@ -1,7 +1,7 @@
 const mongoose = require("mongoose");
 const Schema = mongoose.Schema;
 
-const MaterialReceivedSchema = new Schema({
+const ReceivedMaterialSchema = new Schema({
     date: { type: Date },
     party: { type: Schema.Types.ObjectId, ref: 'Party' },
     challanNum: { type: Number },
@@ -23,7 +23,7 @@ const MaterialReceivedSchema = new Schema({
     
 }, { timestamps: true });
 
-const MaterialReceived = mongoose.model('MaterialReceived', MaterialReceivedSchema);
+const ReceivedMaterial = mongoose.model('ReceivedMaterial', ReceivedMaterialSchema);
 
-module.exports = { MaterialReceived };
+module.exports = { ReceivedMaterial };
 

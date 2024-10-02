@@ -26,14 +26,21 @@ const ProjectSchema = new Schema({
     usedMaterials:[
         {
             type: Schema.Types.ObjectId,
-            ref: 'MaterialUsed'
+            ref: 'UsedMaterial'
         }
     ],
 
     receivedMaterials:[
         {
             type: Schema.Types.ObjectId,
-            ref: 'MaterialReceived'
+            ref: 'ReceivedMaterial'
+        }
+    ],
+
+    purchasedMaterials:[
+        {
+            type: Schema.Types.ObjectId,
+            ref: 'PurchasedMaterial'
         }
     ],
 
