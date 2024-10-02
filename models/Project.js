@@ -30,6 +30,13 @@ const ProjectSchema = new Schema({
         }
     ],
 
+    materialRequests:[
+        {
+            type: Schema.Types.ObjectId,
+            ref: 'MaterialRequest'
+        }
+    ],
+
     tasks:[
         {
             type: Schema.Types.ObjectId,
