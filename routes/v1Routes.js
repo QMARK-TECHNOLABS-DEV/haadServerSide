@@ -12,8 +12,8 @@ const v1Router = require("express").Router();
 
 v1Router.use('/auth', authRouter)
 
-v1Router.use(authMiddleware)
-v1Router.use(userChecker)
+// v1Router.use(authMiddleware)
+// v1Router.use(userChecker)
 
 v1Router.use('/library', libRouter)
 v1Router.use('/party', partyRouter)

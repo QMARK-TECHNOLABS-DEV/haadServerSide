@@ -163,7 +163,7 @@ libCtrl.createMaterial = async (req, res) => {
             return res.status(500).json({ msg: 'Unable to create' })
         }
 
-        res.status(200).json({ msg: 'success', result: Material })
+        res.status(200).json({ msg: 'success', result: material })
 
     } catch (error) {
         console.error(error)

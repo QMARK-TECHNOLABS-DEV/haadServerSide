@@ -36,8 +36,16 @@ projectRouter.delete('/material/used/:id', projectCtrl.deleteAUsedMaterial)
 projectRouter.post('/folder', projectCtrl.createFolder)
 projectRouter.put('/folder/:id', projectCtrl.updateFilesInFolder)
 projectRouter.patch('/folder/:id', projectCtrl.renameFolder)
-projectRouter.get('/folder', projectCtrl.getManyFolders)
+projectRouter.get('/folder/:project', projectCtrl.getManyFolders)
 projectRouter.get('/folder/:id', projectCtrl.getAFolder)
 projectRouter.delete('/folder/:id', projectCtrl.deleteAFolder)
+
+
+projectRouter.post('', projectCtrl.createProject)
+projectRouter.put('/:id', projectCtrl.updateProject)
+projectRouter.get('', projectCtrl.getManyProjects)
+projectRouter.get('/:id', projectCtrl.getAProject)
+projectRouter.delete('/:id', projectCtrl.deleteAProject)
+
 
 module.exports = {projectRouter}  

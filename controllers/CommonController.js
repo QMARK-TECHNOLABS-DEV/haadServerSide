@@ -30,4 +30,21 @@ commonCtrl.UploadFile = async (req, res) => {
     }
 }
 
+commonCtrl.deleteFile = async(req,res)=>{
+    try {
+        const {filename} = req.body;
+
+        if(!filename?.trim()){
+            return res.status(400).json({msg:'Invalid filename'})
+        }
+
+        await firebaseController.deleteFileFromFirebase(filename)
+
+        res.status(200).json({ msg: 'success' })
+    } catch (error) {
+         console.log(error)
+        res.status(500).json({ msg: "Internal Server Error" })
+    }
+}
+
 module.exports = { commonCtrl }

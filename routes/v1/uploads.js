@@ -4,6 +4,7 @@ const upload = multer()
 
 const uploadsRouter = require("express").Router();
 
-uploadsRouter.post('/single', upload.single('file'),  commonCtrl.UploadFile)
+uploadsRouter.post('', upload.single('file'),  commonCtrl.UploadFile)
+uploadsRouter.delete('', commonCtrl.deleteFile)
 
 module.exports = {uploadsRouter}

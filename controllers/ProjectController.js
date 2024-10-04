@@ -899,6 +899,9 @@ projectCtrl.deleteAUsedMaterial = async (req, res) => {
     }
 }
 
+// Write code to fetch Inventory
+
+
 // Folder CRUD
 
 projectCtrl.createFolder = async (req, res) => {
@@ -1063,6 +1066,153 @@ projectCtrl.updateFilesInFolder = async (req, res) => {
 
         res.status(200).json({ msg: 'success', result: folder })
 
+    } catch (error) {
+        console.error(error)
+        res.status(500).json({ msg: "Internal Server Error" })
+    }
+}
+
+
+projectCtrl.createProject = async (req, res) => {
+    try {
+        const { site, address, city, startDate,
+            endDate, value, team, files
+        } = req.body;
+
+        if (!site?.trim()) {
+            return res.status(400).json({ msg: 'Invalid site name' })
+        }
+
+        const createObj = {
+            site, address, city, startDate,
+            endDate, value, team, files
+        }
+
+        const project = await Project.create(createObj)
+
+        if (!project) {
+            return res.status(404).json({ msg: 'Not found' })
+        }
+
+        res.status(200).json({ msg: 'success', result: project })
+    } catch (error) {
+        console.error(error)
+        res.status(500).json({ msg: "Internal Server Error" })
+
+    }
+}
+
+
+projectCtrl.updateProject = async(req,res)=>{
+    try {
+        const {id} = req.params;
+        if (!isValidObjectId(id)) {
+            return res.status(400).json({ msg: 'Invalid id' })
+        }
+
+        const updateObj= {};
+
+        for(const key of Object.keys(req.body)){
+            const value = req.body[key];
+
+            if(Array.isArray(value) && value.length > 0){
+                if(key === 'files'){
+                    updateObj[key] = value
+                }
+                else{
+                    updateObj[key] = value?.filter(item => isValidObjectId(item))
+                }
+            }
+            else if(typeof value === 'string' ){
+                if(value.trim()){
+                    updateObj[key] = value
+                }
+            }
+            else{
+                updateObj[key] = value
+            }
+        }
+
+        const project = await Project.findByIdAndUpdate(id,{
+            $set : updateObj
+        },{new:true})
+
+        if(!project){
+            return res.status(500).json({ msg: 'Unable to update' })
+        }
+        
+        res.status(200).json({ msg: 'success', result: project })
+    } catch (error) {
+        console.error(error)
+        res.status(500).json({ msg: "Internal Server Error" })
+    }
+}
+
+
+projectCtrl.getAProject = async(req,res)=>{
+    try {
+        const {id} = req.params;
+        if (!isValidObjectId(id)) {
+            return res.status(400).json({ msg: 'Invalid id' })
+        }
+
+        const project = await Project.findById(id);
+
+        if(!project){
+            return res.status(404).json({msg:'Not found'})
+        }
+
+        res.status(200).json({ msg: 'success', result: project })
+    } catch (error) {
+        console.error(error)
+        res.status(500).json({ msg: "Internal Server Error" })
+    }
+}
+
+
+projectCtrl.deleteAProject = async(req,res)=>{
+    try {
+        const {id} = req.params;
+        if (!isValidObjectId(id)) {
+            return res.status(400).json({ msg: 'Invalid id' })
+        }
+
+        const project = await Project.findByIdAndDelete(id);
+
+        if(!project){
+            return res.status(404).json({msg:'Not found'})
+        }
+
+        res.status(200).json({ msg: 'success' })
+    } catch (error) {
+        console.error(error)
+        res.status(500).json({ msg: "Internal Server Error" })
+    }
+}
+
+projectCtrl.getManyProjects = async(req,res)=>{
+    try {
+         //search query;
+         const searchQuery = req.query.search;
+         const site = req.query.site;
+ 
+         // Paginators
+         const page = req.query.page || 1;
+         const entries = req.query.entries || 10;
+ 
+         const filters = {}
+ 
+         if (searchQuery) { filters.site = { $regex: new RegExp(searchQuery, "i") } }
+         if (site) { filters.site = site }
+ 
+         // Populate every arrays;
+         const projects = await Project.find(filters)
+             .populate('team', '_id name')
+             .sort({ createdAt: -1 })
+             .skip((page - 1) * entries)
+             .limit(entries)
+        
+        res.status(200).json({ msg: 'success', result: projects })
     } catch (error) {
         console.error(error)
         res.status(500).json({ msg: "Internal Server Error" })
