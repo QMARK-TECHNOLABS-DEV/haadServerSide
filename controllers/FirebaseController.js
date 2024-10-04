@@ -1,5 +1,5 @@
 const { admin } = require('../middlewares/firebaseAdmin');
-const { Readable } =  require('stream');
+const { Readable } = require('stream');
 const sharp = require('sharp');
 
 const firebaseController = {};
@@ -11,10 +11,27 @@ firebaseController.uploadFileToFirebase = async (file, folderPath) => {
     console.log(storageRef.name);
 
     try {
-        const resizedBuffer = await sharp(file.buffer)
-            .resize({ width: 800 }) 
-            .jpeg({ quality: 80 })   
-            .toBuffer();
+        let buffer;
+
+        // Check if the file is PNG, process accordingly
+        if (['image/png', 'image/jpeg', 'image/webp', 'image/avif'].includes(file.mimetype)) {
+            if (file.mimetype === 'image/png') {
+                buffer = await sharp(file.buffer)
+                    .resize({ width: 800 })
+                    .png({ quality: 80 })
+                    .toBuffer();
+            }
+            else {
+                // For non-PNG images (e.g., JPEG)
+                buffer = await sharp(file.buffer)
+                    .resize({ width: 800 })
+                    .jpeg({ quality: 80 })
+                    .toBuffer();
+            }
+        }
+        else {
+            buffer = file.buffer
+        }
 
         const uniqueName = `${Date.now()}-${file.originalname}`;
 
@@ -22,11 +39,11 @@ firebaseController.uploadFileToFirebase = async (file, folderPath) => {
 
         const writeStream = fileUpload.createWriteStream({
             metadata: {
-                contentType: file.mimetype, 
+                contentType: file.mimetype,
             },
         });
 
-        const fileStream = Readable.from(resizedBuffer);
+        const fileStream = Readable.from(buffer);
 
         return new Promise((resolve, reject) => {
             fileStream
@@ -75,10 +92,27 @@ firebaseController.uploadMultipleFiles = async (files, folderPath) => {
 
     const uploadSingleFile = async (file) => {
         try {
-            const resizedBuffer = await sharp(file.buffer)
-                .resize({ width: 800 }) 
-                .jpeg({ quality: 80 })   
-                .toBuffer();
+            let buffer;
+
+            // Check if the file is PNG, process accordingly
+            if (['image/png', 'image/jpeg', 'image/webp', 'image/avif'].includes(file.mimetype)) {
+                if (file.mimetype === 'image/png') {
+                    buffer = await sharp(file.buffer)
+                        .resize({ width: 800 })
+                        .png({ quality: 80 })
+                        .toBuffer();
+                }
+                else {
+                    // For non-PNG images (e.g., JPEG)
+                    buffer = await sharp(file.buffer)
+                        .resize({ width: 800 })
+                        .jpeg({ quality: 80 })
+                        .toBuffer();
+                }
+            }
+            else {
+                buffer = file.buffer
+            }
 
             const uniqueName = `${Date.now()}-${file.originalname}`;
 
@@ -90,7 +124,7 @@ firebaseController.uploadMultipleFiles = async (files, folderPath) => {
                 },
             });
 
-            const fileStream = Readable.from(resizedBuffer);
+            const fileStream = Readable.from(buffer);
 
             return new Promise((resolve, reject) => {
                 fileStream
@@ -144,4 +178,4 @@ firebaseController.deleteMultipleFiles = async (filePaths) => {
 };
 
 
-module.exports = {firebaseController}
+module.exports = { firebaseController }
