@@ -101,7 +101,7 @@ firebaseController.uploadMultipleFiles = async (files, folderPath) => {
                         .resize({ width: 800 })
                         .png({ quality: 80 })
                         .toBuffer();
-                }
+                  }
                 else {
                     // For non-PNG images (e.g., JPEG)
                     buffer = await sharp(file.buffer)

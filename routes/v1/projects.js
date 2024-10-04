@@ -33,4 +33,11 @@ projectRouter.get('/material/used', projectCtrl.getManyUsedMaterials)
 projectRouter.get('/material/used/:id', projectCtrl.getAUsedMaterial)
 projectRouter.delete('/material/used/:id', projectCtrl.deleteAUsedMaterial)
 
-module.exports = {projectRouter}
+projectRouter.post('/folder', projectCtrl.createFolder)
+projectRouter.put('/folder/:id', projectCtrl.updateFilesInFolder)
+projectRouter.patch('/folder/:id', projectCtrl.renameFolder)
+projectRouter.get('/folder', projectCtrl.getManyFolders)
+projectRouter.get('/folder/:id', projectCtrl.getAFolder)
+projectRouter.delete('/folder/:id', projectCtrl.deleteAFolder)
+
+module.exports = {projectRouter}  

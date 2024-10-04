@@ -5,6 +5,7 @@ const { MaterialRequest } = require("../models/MaterialRequest");
 const { PurchasedMaterial } = require("../models/PurchasedMaterial");
 const { ReceivedMaterial } = require("../models/ReceivedMaterial");
 const { UsedMaterial } = require("../models/UsedMaterial");
+const { Folder } = require("../models/Folder");
 
 const projectCtrl = {};
 
@@ -891,6 +892,176 @@ projectCtrl.deleteAUsedMaterial = async (req, res) => {
         }
 
         res.status(200).json({ msg: 'success' })
+
+    } catch (error) {
+        console.error(error)
+        res.status(500).json({ msg: "Internal Server Error" })
+    }
+}
+
+// Folder CRUD
+
+projectCtrl.createFolder = async (req, res) => {
+    try {
+        const { project, name } = req.body;
+
+        if (!isValidObjectId(project)) {
+            return res.status(400).json({ msg: 'Invalid id' })
+        }
+
+        const existingProject = await Project.findById(project);
+        if (!existingProject) {
+            return res.status(400).json({ msg: 'Invalid Project' })
+        }
+
+        if (!name?.trim()) {
+            return res.status(400).json({ msg: 'Invalid Data' })
+        }
+
+        const folder = await Folder.create({ project, name })
+
+        if (!folder) {
+            return res.status(500).json({ msg: 'Unable to create' })
+        }
+
+        res.status(200).json({ msg: 'success', result: folder })
+
+    } catch (error) {
+        console.error(error)
+        res.status(500).json({ msg: "Internal Server Error" })
+    }
+}
+
+projectCtrl.renameFolder = async (req, res) => {
+    try {
+        const { id } = req.params;
+        if (!isValidObjectId(id)) {
+            return res.status(400).json({ msg: 'Invalid id' })
+        }
+
+        const { name } = req.body;
+        if (!name?.trim()) {
+            return res.status(400).json({ msg: 'Invalid Data' })
+        }
+
+        const folder = await Folder.findByIdAndUpdate(id, {
+            $set: { name: name }
+        }, { new: true })
+
+        if (!folder) {
+            return res.status(500).json({ msg: 'Unable to create' })
+        }
+
+        res.status(200).json({ msg: 'success', result: folder })
+
+    } catch (error) {
+        console.error(error)
+        res.status(500).json({ msg: "Internal Server Error" })
+
+    }
+}
+
+
+projectCtrl.getAFolder = async (req, res) => {
+    try {
+        const { id } = req.params;
+        if (!isValidObjectId(id)) {
+            return res.status(400).json({ msg: 'Invalid id' })
+        }
+
+        const folder = await Folder.findById(id);
+        if (!folder) {
+            return res.status(404).json({ msg: 'Not Found' })
+        }
+
+        res.status(200).json({ msg: 'success', result: folder })
+    } catch (error) {
+        console.error(error)
+        res.status(500).json({ msg: "Internal Server Error" })
+
+    }
+}
+
+projectCtrl.getManyFolders = async (req, res) => {
+    try {
+        const { project } = req.params
+
+        if (!(project && isValidObjectId(project))) {
+            return res.status(400).json({ msg: 'Invalid Data' })
+        }
+
+        //search query;
+        const searchQuery = req.query.search;
+        const name = req.query.name;
+
+        // Paginators
+        const page = req.query.page || 1;
+        const entries = req.query.entries || 10;
+
+        const filters = { project }
+
+        if (searchQuery) { filters.name = { $regex: new RegExp(searchQuery, "i") } }
+        if (name) { filters.name = name }
+
+        const folders = await Folder.find(filters)
+            .populate('project', '_id site')
+            .sort({ createdAt: -1 })
+            .skip((page - 1) * entries)
+            .limit(entries)
+
+        res.status(200).json({ msg: 'success', result: folders })
+
+    } catch (error) {
+        console.error(error)
+        res.status(500).json({ msg: "Internal Server Error" })
+    }
+}
+
+projectCtrl.deleteAFolder = async (req, res) => {
+    try {
+        const { id } = req.params;
+        if (!isValidObjectId(id)) {
+            return res.status(400).json({ msg: 'Invalid id' })
+        }
+
+        const folder = await Folder.findByIdAndDelete(id);
+        if (!folder) {
+            return res.status(404).json({ msg: 'Not Found' })
+        }
+
+        res.status(200).json({ msg: 'success' })
+    } catch (error) {
+        console.error(error)
+        res.status(500).json({ msg: "Internal Server Error" })
+
+    }
+}
+
+
+projectCtrl.updateFilesInFolder = async (req, res) => {
+    try {
+        const { id, files } = req.body;
+
+        if (!isValidObjectId(id)) {
+            return res.status(400).json({ msg: 'Invalid id' })
+        }
+
+        const existingfolder = await Folder.findById(id);
+        if (!existingfolder) {
+            return res.status(404).json({ msg: 'Folder not found' })
+        }
+
+        const folder = await Folder.findByIdAndUpdate(id, {
+            $set: {
+                files: files
+            }
+        }, { new: true })
+
+        if (!folder) {
+            return res.status(500).json({ msg: 'Unable to add' })
+        }
+
+        res.status(200).json({ msg: 'success', result: folder })
 
     } catch (error) {
         console.error(error)
