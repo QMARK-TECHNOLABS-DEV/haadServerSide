@@ -2,6 +2,9 @@ const { isValidObjectId } = require("mongoose");
 const { Project } = require("../models/Project");
 const { Task } = require("../models/Task");
 const { MaterialRequest } = require("../models/MaterialRequest");
+const { PurchasedMaterial } = require("../models/PurchasedMaterial");
+const { ReceivedMaterial } = require("../models/ReceivedMaterial");
+const { UsedMaterial } = require("../models/UsedMaterial");
 
 const projectCtrl = {};
 
@@ -149,7 +152,7 @@ projectCtrl.deleteTask = async (req, res) => {
 
 projectCtrl.createMaterialRequest = async (req, res) => {
     try {
-        const { invoicePrefix, invoiceNumber, date, materials,
+        let { invoicePrefix, invoiceNumber, date, materials,
             entryBy, project, note,
             files,
         } = req.body;
@@ -162,6 +165,8 @@ projectCtrl.createMaterialRequest = async (req, res) => {
         if (!existingProject) {
             return res.status(400).json({ msg: 'Invalid Project' })
         }
+
+        materials = materials?.filter((item, i) => isValidObjectId(item.material))
 
         const createObj = {
             invoicePrefix, invoiceNumber, date, materials,
@@ -193,7 +198,10 @@ projectCtrl.updateMaterialRequest = async (req, res) => {
         for (const key of Object.keys(req.body)) {
             const value = req.body[key];
 
-            if (typeof value === 'string' && value?.trim()) {
+            if (key === 'materials') {
+                updateObj[key] = value?.filter((item, i) => isValidObjectId(item?.material))
+            }
+            else if (typeof value === 'string' && value?.trim()) {
                 updateObj[key] = value
             }
             else if (value) {
@@ -206,7 +214,7 @@ projectCtrl.updateMaterialRequest = async (req, res) => {
         }, { new: true })
 
         if (!materialRequest) {
-            return res.status(500).json({ msg: 'Unable to create material request' })
+            return res.status(500).json({ msg: 'Unable to update' })
         }
 
         res.status(200).json({ msg: 'success', result: materialRequest })
@@ -228,7 +236,7 @@ projectCtrl.getAMaterialRequest = async (req, res) => {
             .populate('project', '_id site')
 
         if (!materialRequest) {
-            return res.status(404).json({ msg: "material request Not Found" })
+            return res.status(404).json({ msg: "Not Found" })
         }
 
         res.status(200).json({ msg: 'success', result: materialRequest })
@@ -259,7 +267,7 @@ projectCtrl.getManyMaterialRequests = async (req, res) => {
                 }
             },
             {
-                $unwind: '$materialDetails' 
+                $unwind: '$materialDetails'
             }
         ];
 
@@ -273,7 +281,7 @@ projectCtrl.getManyMaterialRequests = async (req, res) => {
 
         pipeline.push({
             $lookup: {
-                from: 'parties', 
+                from: 'parties',
                 localField: 'entryBy',
                 foreignField: '_id',
                 as: 'entryByDetails'
@@ -282,7 +290,7 @@ projectCtrl.getManyMaterialRequests = async (req, res) => {
 
         pipeline.push({
             $lookup: {
-                from: 'projects', 
+                from: 'projects',
                 localField: 'project',
                 foreignField: '_id',
                 as: 'projectDetails'
@@ -317,7 +325,7 @@ projectCtrl.deleteAMaterialRequest = async (req, res) => {
         if (!isValidObjectId(id)) { return res.status(400).json({ msg: "Invalid Id" }) }
 
         const materialRequest = await MaterialRequest.findByIdAndDelete(id)
-      
+
         if (!materialRequest) {
             return res.status(404).json({ msg: "material request Not Found" })
         }
@@ -330,5 +338,564 @@ projectCtrl.deleteAMaterialRequest = async (req, res) => {
     }
 }
 
+// MATERIAL PURCHASED
+
+projectCtrl.createPurchasedMaterial = async (req, res) => {
+    try {
+        let { date, party, materials, extraCharge, discount,
+            paymentOut, payMode, bankAccount, costCode,
+            note, refNum, entryBy, project,
+            files,
+        } = req.body;
+
+        if (!(project && isValidObjectId(project))) {
+            return res.status(400).json({ msg: 'Invalid Data' })
+        }
+
+        const existingProject = await Project.findById(project);
+        if (!existingProject) {
+            return res.status(400).json({ msg: 'Invalid Project' })
+        }
+
+        materials = materials?.filter((item, i) => isValidObjectId(item.material))
+
+        const createObj = {
+            date, party, materials, extraCharge, discount,
+            paymentOut, payMode, bankAccount, costCode,
+            note, refNum, entryBy, project,
+            files,
+        }
+
+        const purchasedMaterial = await PurchasedMaterial.create(createObj);
+
+        if (!purchasedMaterial) {
+            return res.status(500).json({ msg: 'Unable to create' })
+        }
+
+        res.status(200).json({ msg: 'success', result: purchasedMaterial })
+
+    } catch (error) {
+        console.error(error)
+        res.status(500).json({ msg: "Internal Server Error" })
+    }
+}
+
+
+projectCtrl.updatePurchasedMaterial = async (req, res) => {
+    try {
+        const { id } = req.params;
+
+        const updateObj = {}
+
+        for (const key of Object.keys(req.body)) {
+            const value = req.body[key];
+
+            if (key === 'materials') {
+                updateObj[key] = value?.filter((item, i) => isValidObjectId(item?.material))
+            }
+            else if (typeof value === 'string' && value?.trim()) {
+                updateObj[key] = value
+            }
+            else if (value) {
+                updateObj[key] = value
+            }
+        }
+
+        const purchasedMaterial = await PurchasedMaterial.findByIdAndUpdate(id, {
+            $set: updateObj
+        }, { new: true })
+
+        if (!purchasedMaterial) {
+            return res.status(500).json({ msg: 'Unable to update' })
+        }
+
+        res.status(200).json({ msg: 'success', result: purchasedMaterial })
+
+    } catch (error) {
+        console.error(error)
+        res.status(500).json({ msg: "Internal Server Error" })
+    }
+}
+
+projectCtrl.getAPurchasedMaterial = async (req, res) => {
+    try {
+        const { id } = req.params;
+        if (!isValidObjectId(id)) { return res.status(400).json({ msg: "Invalid Id" }) }
+
+        const purchasedMaterial = await PurchasedMaterial.findById(id)
+            .populate('materials.material')
+            .populate('entryBy', '_id name')
+            .populate('project', '_id site')
+
+        if (!purchasedMaterial) {
+            return res.status(404).json({ msg: "Not Found" })
+        }
+
+        res.status(200).json({ msg: 'success', result: purchasedMaterial })
+
+    } catch (error) {
+        console.error(error)
+        res.status(500).json({ msg: "Internal Server Error" })
+    }
+}
+
+
+projectCtrl.getManyPurchasedMaterials = async (req, res) => {
+    try {
+        //search query;
+        const searchQuery = req.query.search;
+
+        // Paginators
+        const page = req.query.page || 1;
+        const entries = req.query.entries || 10;
+
+        let pipeline = [
+            {
+                $lookup: {
+                    from: 'materials',
+                    localField: 'materials.material',
+                    foreignField: '_id',
+                    as: 'materialDetails'
+                }
+            },
+            {
+                $unwind: '$materialDetails'
+            }
+        ];
+
+        if (searchQuery) {
+            pipeline.push({
+                $match: {
+                    'materialDetails.name': { $regex: new RegExp(searchQuery, "i") }
+                }
+            });
+        }
+
+        pipeline.push({
+            $lookup: {
+                from: 'parties',
+                localField: 'entryBy',
+                foreignField: '_id',
+                as: 'entryByDetails'
+            }
+        });
+
+        pipeline.push({
+            $lookup: {
+                from: 'projects',
+                localField: 'project',
+                foreignField: '_id',
+                as: 'projectDetails'
+            }
+        });
+
+        pipeline.push(
+            { $unwind: '$entryByDetails' },
+            { $unwind: '$projectDetails' }
+        );
+
+        pipeline.push(
+            { $sort: { createdAt: -1 } },
+            { $skip: (page - 1) * entries },
+            { $limit: entries }
+        );
+
+        const purchasedMaterials = await PurchasedMaterial.aggregate(pipeline).exec();
+
+        res.status(200).json({ msg: 'success', result: purchasedMaterials })
+
+    } catch (error) {
+        console.error(error)
+        res.status(500).json({ msg: "Internal Server Error" })
+    }
+}
+
+projectCtrl.deleteAPurchasedMaterial = async (req, res) => {
+    try {
+        const { id } = req.params;
+        if (!isValidObjectId(id)) { return res.status(400).json({ msg: "Invalid Id" }) }
+
+        const purchasedMaterial = await PurchasedMaterial.findByIdAndDelete(id)
+
+        if (!purchasedMaterial) {
+            return res.status(404).json({ msg: "Not Found" })
+        }
+
+        res.status(200).json({ msg: 'success' })
+
+    } catch (error) {
+        console.error(error)
+        res.status(500).json({ msg: "Internal Server Error" })
+    }
+}
+
+
+// MATERIAL RECEIVED 
+
+projectCtrl.createReceivedMaterial = async (req, res) => {
+    try {
+        let { date, party, challanNum, materials, note,
+            entryBy, project,
+            files,
+        } = req.body;
+
+        if (!(project && isValidObjectId(project))) {
+            return res.status(400).json({ msg: 'Invalid Data' })
+        }
+
+        const existingProject = await Project.findById(project);
+        if (!existingProject) {
+            return res.status(400).json({ msg: 'Invalid Project' })
+        }
+
+        materials = materials?.filter((item, i) => isValidObjectId(item.material))
+
+        const createObj = {
+            date, party, challanNum, materials, note,
+            entryBy, project,
+            files,
+        }
+
+        const receivedMaterial = await ReceivedMaterial.create(createObj);
+
+        if (!receivedMaterial) {
+            return res.status(500).json({ msg: 'Unable to create' })
+        }
+
+        res.status(200).json({ msg: 'success', result: receivedMaterial })
+
+    } catch (error) {
+        console.error(error)
+        res.status(500).json({ msg: "Internal Server Error" })
+    }
+}
+
+projectCtrl.updateReceivedMaterial = async (req, res) => {
+    try {
+        const { id } = req.params;
+
+        const updateObj = {}
+
+        for (const key of Object.keys(req.body)) {
+            const value = req.body[key];
+
+            if (key === 'materials') {
+                updateObj[key] = value?.filter((item, i) => isValidObjectId(item?.material))
+            }
+            else if (typeof value === 'string' && value?.trim()) {
+                updateObj[key] = value
+            }
+            else if (value) {
+                updateObj[key] = value
+            }
+        }
+
+        const receivedMaterial = await ReceivedMaterial.findByIdAndUpdate(id, {
+            $set: updateObj
+        }, { new: true })
+
+        if (!receivedMaterial) {
+            return res.status(500).json({ msg: 'Unable to update' })
+        }
+
+        res.status(200).json({ msg: 'success', result: receivedMaterial })
+
+    } catch (error) {
+        console.error(error)
+        res.status(500).json({ msg: "Internal Server Error" })
+    }
+}
+
+projectCtrl.getAReceivedMaterial = async (req, res) => {
+    try {
+        const { id } = req.params;
+        if (!isValidObjectId(id)) { return res.status(400).json({ msg: "Invalid Id" }) }
+
+        const receivedMaterial = await ReceivedMaterial.findById(id)
+            .populate('materials.material')
+            .populate('entryBy', '_id name')
+            .populate('project', '_id site')
+
+        if (!receivedMaterial) {
+            return res.status(404).json({ msg: "Not Found" })
+        }
+
+        res.status(200).json({ msg: 'success', result: receivedMaterial })
+
+    } catch (error) {
+        console.error(error)
+        res.status(500).json({ msg: "Internal Server Error" })
+    }
+}
+
+projectCtrl.getManyReceivedMaterials = async (req, res) => {
+    try {
+        //search query;
+        const searchQuery = req.query.search;
+
+        // Paginators
+        const page = req.query.page || 1;
+        const entries = req.query.entries || 10;
+
+        let pipeline = [
+            {
+                $lookup: {
+                    from: 'materials',
+                    localField: 'materials.material',
+                    foreignField: '_id',
+                    as: 'materialDetails'
+                }
+            },
+            {
+                $unwind: '$materialDetails'
+            }
+        ];
+
+        if (searchQuery) {
+            pipeline.push({
+                $match: {
+                    'materialDetails.name': { $regex: new RegExp(searchQuery, "i") }
+                }
+            });
+        }
+
+        pipeline.push({
+            $lookup: {
+                from: 'parties',
+                localField: 'entryBy',
+                foreignField: '_id',
+                as: 'entryByDetails'
+            }
+        });
+
+        pipeline.push({
+            $lookup: {
+                from: 'projects',
+                localField: 'project',
+                foreignField: '_id',
+                as: 'projectDetails'
+            }
+        });
+
+        pipeline.push(
+            { $unwind: '$entryByDetails' },
+            { $unwind: '$projectDetails' }
+        );
+
+        pipeline.push(
+            { $sort: { createdAt: -1 } },
+            { $skip: (page - 1) * entries },
+            { $limit: entries }
+        );
+
+        const receivedMaterials = await ReceivedMaterial.aggregate(pipeline).exec();
+
+        res.status(200).json({ msg: 'success', result: receivedMaterials })
+
+    } catch (error) {
+        console.error(error)
+        res.status(500).json({ msg: "Internal Server Error" })
+    }
+}
+
+projectCtrl.deleteAReceivedMaterial = async (req, res) => {
+    try {
+        const { id } = req.params;
+        if (!isValidObjectId(id)) { return res.status(400).json({ msg: "Invalid Id" }) }
+
+        const receivedMaterial = await ReceivedMaterial.findByIdAndDelete(id)
+
+        if (!receivedMaterial) {
+            return res.status(404).json({ msg: "Not Found" })
+        }
+
+        res.status(200).json({ msg: 'success' })
+
+    } catch (error) {
+        console.error(error)
+        res.status(500).json({ msg: "Internal Server Error" })
+    }
+}
+
+// USED MATERIALS
+
+projectCtrl.createUsedMaterial = async (req, res) => {
+    try {
+        let { entryBy, date, project, material, quantity,
+            note, files,
+        } = req.body;
+
+        if (!(isValidObjectId(material) && isValidObjectId(project))) {
+            return res.status(400).json({ msg: 'Invalid Data' })
+        }
+
+        const existingProject = await Project.findById(project);
+        if (!existingProject) {
+            return res.status(400).json({ msg: 'Invalid Project' })
+        }
+
+        const createObj = {
+            entryBy, date, project, material, quantity,
+            note, files,
+        }
+
+        const usedMaterial = await UsedMaterial.create(createObj);
+
+        if (!usedMaterial) {
+            return res.status(500).json({ msg: 'Unable to create' })
+        }
+
+        res.status(200).json({ msg: 'success', result: usedMaterial })
+
+    } catch (error) {
+        console.error(error)
+        res.status(500).json({ msg: "Internal Server Error" })
+    }
+}
+
+projectCtrl.updateUsedMaterial = async (req, res) => {
+    try {
+        const { id } = req.params;
+
+        const updateObj = {}
+
+        for (const key of Object.keys(req.body)) {
+            const value = req.body[key];
+
+            if (typeof value === 'string' && value?.trim()) {
+                updateObj[key] = value
+            }
+            else if (value) {
+                updateObj[key] = value
+            }
+        }
+
+        const usedMaterial = await UsedMaterial.findByIdAndUpdate(id, {
+            $set: updateObj
+        }, { new: true })
+
+        if (!usedMaterial) {
+            return res.status(500).json({ msg: 'Unable to update' })
+        }
+
+        res.status(200).json({ msg: 'success', result: usedMaterial })
+
+    } catch (error) {
+        console.error(error)
+        res.status(500).json({ msg: "Internal Server Error" })
+    }
+}
+
+projectCtrl.getAUsedMaterial = async (req, res) => {
+    try {
+        const { id } = req.params;
+        if (!isValidObjectId(id)) { return res.status(400).json({ msg: "Invalid Id" }) }
+
+        const usedMaterial = await UsedMaterial.findById(id)
+            .populate('material')
+            .populate('entryBy', '_id name')
+            .populate('project', '_id site')
+
+        if (!usedMaterial) {
+            return res.status(404).json({ msg: "Not Found" })
+        }
+
+        res.status(200).json({ msg: 'success', result: usedMaterial })
+
+    } catch (error) {
+        console.error(error)
+        res.status(500).json({ msg: "Internal Server Error" })
+    }
+}
+
+
+projectCtrl.getManyUsedMaterials = async (req, res) => {
+    try {
+        //search query;
+        const searchQuery = req.query.search;
+
+        // Paginators
+        const page = req.query.page || 1;
+        const entries = req.query.entries || 10;
+
+        let pipeline = [
+            {
+                $lookup: {
+                    from: 'materials',
+                    localField: 'material',
+                    foreignField: '_id',
+                    as: 'materialDetails'
+                }
+            },
+            {
+                $unwind: '$materialDetails'
+            }
+        ];
+
+        if (searchQuery) {
+            pipeline.push({
+                $match: {
+                    'materialDetails.name': { $regex: new RegExp(searchQuery, "i") }
+                }
+            });
+        }
+
+        pipeline.push({
+            $lookup: {
+                from: 'parties',
+                localField: 'entryBy',
+                foreignField: '_id',
+                as: 'entryByDetails'
+            }
+        });
+
+        pipeline.push({
+            $lookup: {
+                from: 'projects',
+                localField: 'project',
+                foreignField: '_id',
+                as: 'projectDetails'
+            }
+        });
+
+        pipeline.push(
+            { $unwind: '$entryByDetails' },
+            { $unwind: '$projectDetails' }
+        );
+
+        pipeline.push(
+            { $sort: { createdAt: -1 } },
+            { $skip: (page - 1) * entries },
+            { $limit: entries }
+        );
+
+        const usedMaterials = await UsedMaterial.aggregate(pipeline).exec();
+
+        res.status(200).json({ msg: 'success', result: usedMaterials })
+
+    } catch (error) {
+        console.error(error)
+        res.status(500).json({ msg: "Internal Server Error" })
+    }
+}
+
+projectCtrl.deleteAUsedMaterial = async (req, res) => {
+    try {
+        const { id } = req.params;
+        if (!isValidObjectId(id)) { return res.status(400).json({ msg: "Invalid Id" }) }
+
+        const usedMaterial = await UsedMaterial.findByIdAndDelete(id)
+
+        if (!usedMaterial) {
+            return res.status(404).json({ msg: "Not Found" })
+        }
+
+        res.status(200).json({ msg: 'success' })
+
+    } catch (error) {
+        console.error(error)
+        res.status(500).json({ msg: "Internal Server Error" })
+    }
+}
 
 module.exports = { projectCtrl }

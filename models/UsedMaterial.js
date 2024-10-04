@@ -8,7 +8,7 @@ const UsedMaterialSchema = new Schema({
     material: { type: Schema.Types.ObjectId, ref: 'Material' },
     quantity: { type: Number },
 
-    notes: { type: String },
+    note: { type: String },
     
     files: [{
         location: { type: String },

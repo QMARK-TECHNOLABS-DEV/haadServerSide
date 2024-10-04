@@ -11,7 +11,7 @@ const ReceivedMaterialSchema = new Schema({
             quantity: { type: Number },
         }
     ],
-    notes: { type: String },
+    note: { type: String },
 
     entryBy: { type: Schema.Types.ObjectId, ref: 'Party' },
     project: { type: Schema.Types.ObjectId, ref: 'Project' },
