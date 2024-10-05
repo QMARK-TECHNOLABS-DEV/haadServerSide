@@ -40,6 +40,10 @@ projectRouter.get('/folder/:project', projectCtrl.getManyFolders)
 projectRouter.get('/folder/:id', projectCtrl.getAFolder)
 projectRouter.delete('/folder/:id', projectCtrl.deleteAFolder)
 
+projectCtrl.post('/worker', projectCtrl.createWorker)
+projectCtrl.put('/worker', projectCtrl.removeWorkForceFromWorker)
+projectCtrl.get('/worker/:project', projectCtrl.listWorkersByProject )
+
 
 projectRouter.post('', projectCtrl.createProject)
 projectRouter.put('/:id', projectCtrl.updateProject)

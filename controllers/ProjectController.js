@@ -6,6 +6,7 @@ const { PurchasedMaterial } = require("../models/PurchasedMaterial");
 const { ReceivedMaterial } = require("../models/ReceivedMaterial");
 const { UsedMaterial } = require("../models/UsedMaterial");
 const { Folder } = require("../models/Folder");
+const { Worker } = require("../models/Worker");
 
 const projectCtrl = {};
 
@@ -1103,44 +1104,44 @@ projectCtrl.createProject = async (req, res) => {
 }
 
 
-projectCtrl.updateProject = async(req,res)=>{
+projectCtrl.updateProject = async (req, res) => {
     try {
-        const {id} = req.params;
+        const { id } = req.params;
         if (!isValidObjectId(id)) {
             return res.status(400).json({ msg: 'Invalid id' })
         }
 
-        const updateObj= {};
+        const updateObj = {};
 
-        for(const key of Object.keys(req.body)){
+        for (const key of Object.keys(req.body)) {
             const value = req.body[key];
 
-            if(Array.isArray(value) && value.length > 0){
-                if(key === 'files'){
+            if (Array.isArray(value) && value.length > 0) {
+                if (key === 'files') {
                     updateObj[key] = value
                 }
-                else{
+                else {
                     updateObj[key] = value?.filter(item => isValidObjectId(item))
                 }
             }
-            else if(typeof value === 'string' ){
-                if(value.trim()){
+            else if (typeof value === 'string') {
+                if (value.trim()) {
                     updateObj[key] = value
                 }
             }
-            else{
+            else {
                 updateObj[key] = value
             }
         }
 
-        const project = await Project.findByIdAndUpdate(id,{
-            $set : updateObj
-        },{new:true})
+        const project = await Project.findByIdAndUpdate(id, {
+            $set: updateObj
+        }, { new: true })
 
-        if(!project){
+        if (!project) {
             return res.status(500).json({ msg: 'Unable to update' })
         }
-        
+
         res.status(200).json({ msg: 'success', result: project })
     } catch (error) {
         console.error(error)
@@ -1149,17 +1150,17 @@ projectCtrl.updateProject = async(req,res)=>{
 }
 
 
-projectCtrl.getAProject = async(req,res)=>{
+projectCtrl.getAProject = async (req, res) => {
     try {
-        const {id} = req.params;
+        const { id } = req.params;
         if (!isValidObjectId(id)) {
             return res.status(400).json({ msg: 'Invalid id' })
         }
 
         const project = await Project.findById(id);
 
-        if(!project){
-            return res.status(404).json({msg:'Not found'})
+        if (!project) {
+            return res.status(404).json({ msg: 'Not found' })
         }
 
         res.status(200).json({ msg: 'success', result: project })
@@ -1170,17 +1171,17 @@ projectCtrl.getAProject = async(req,res)=>{
 }
 
 
-projectCtrl.deleteAProject = async(req,res)=>{
+projectCtrl.deleteAProject = async (req, res) => {
     try {
-        const {id} = req.params;
+        const { id } = req.params;
         if (!isValidObjectId(id)) {
             return res.status(400).json({ msg: 'Invalid id' })
         }
 
         const project = await Project.findByIdAndDelete(id);
 
-        if(!project){
-            return res.status(404).json({msg:'Not found'})
+        if (!project) {
+            return res.status(404).json({ msg: 'Not found' })
         }
 
         res.status(200).json({ msg: 'success' })
@@ -1190,29 +1191,104 @@ projectCtrl.deleteAProject = async(req,res)=>{
     }
 }
 
-projectCtrl.getManyProjects = async(req,res)=>{
+projectCtrl.getManyProjects = async (req, res) => {
     try {
-         //search query;
-         const searchQuery = req.query.search;
-         const site = req.query.site;
- 
-         // Paginators
-         const page = req.query.page || 1;
-         const entries = req.query.entries || 10;
- 
-         const filters = {}
- 
-         if (searchQuery) { filters.site = { $regex: new RegExp(searchQuery, "i") } }
-         if (site) { filters.site = site }
- 
-         // Populate every arrays;
-         const projects = await Project.find(filters)
-             .populate('team', '_id name')
-             .sort({ createdAt: -1 })
-             .skip((page - 1) * entries)
-             .limit(entries)
-        
+        //search query;
+        const searchQuery = req.query.search;
+        const site = req.query.site;
+
+        // Paginators
+        const page = req.query.page || 1;
+        const entries = req.query.entries || 10;
+
+        const filters = {}
+
+        if (searchQuery) { filters.site = { $regex: new RegExp(searchQuery, "i") } }
+        if (site) { filters.site = site }
+
+        // Populate every arrays;
+        const projects = await Project.find(filters)
+            .populate('team', '_id name')
+            .sort({ createdAt: -1 })
+            .skip((page - 1) * entries)
+            .limit(entries)
+
         res.status(200).json({ msg: 'success', result: projects })
+    } catch (error) {
+        console.error(error)
+        res.status(500).json({ msg: "Internal Server Error" })
+    }
+}
+
+
+// Worker (Party/Labour) CRUD;
+
+projectCtrl.createWorker = async (req, res) => {
+    try {
+        const { project, party, workForces } = req.body
+
+        if (!(isValidObjectId(project) && isValidObjectId(party))) {
+            return res.status(400).json({ msg: 'Invalid id' })
+        }
+
+        if (!(Array.isArray(workForces) && (workForces.length > 0) && workForces.every(id => isValidObjectId(id)))) {
+            return res.status(400).json({ msg: 'Invalid workforces' })
+        }
+
+        const worker = await Worker.create({
+            project, party, workForces
+        })
+
+        if (!worker) {
+            return res.status(500).json({ msg: 'Unable to create' })
+        }
+
+        res.status(200).json({ msg: 'success', result: worker })
+    } catch (error) {
+        console.error(error)
+        res.status(500).json({ msg: "Internal Server Error" })
+    }
+}
+
+
+projectCtrl.removeWorkForceFromWorker = async (req, res) => {
+    try {
+        const { worker, workForceObjId } = req.body;
+
+        if (!(isValidObjectId(worker) && isValidObjectId(workForceObjId))) {
+            return res.status(400).json({ msg: 'Invalid id' })
+        }
+
+        const workerDoc = await Worker.findById(worker)
+
+        if (!workerDoc) {
+            return res.status(404).json({ msg: 'Worker not found' });
+        }
+
+        const workForces = workerDoc?.workForces?.filter(item => !workForceObjId.equals(item._id))
+
+        workerDoc.workForces = workForces
+
+        await workerDoc.save()
+
+        res.status(200).json({ msg: 'success', result: workerDoc })
+    } catch (error) {
+        console.error(error)
+        res.status(500).json({ msg: "Internal Server Error" })
+    }
+}
+
+projectCtrl.listWorkersByProject = async (req, res) => {
+    try {
+        const { project } = req.params;
+
+        if (!isValidObjectId(project)) {
+            return res.status(400).json({ msg: 'Invalid Id' })
+        }
+
+        const workers = await Worker.find({ project: project })
+
+        res.status(200).json({ msg: 'success', result: workers })
     } catch (error) {
         console.error(error)
         res.status(500).json({ msg: "Internal Server Error" })
