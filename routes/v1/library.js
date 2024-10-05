@@ -21,4 +21,10 @@ libRouter.get('/workforce', libCtrl.getManyWorkForces)
 libRouter.get('/workforce/:id', libCtrl.getAWorkForce)
 libRouter.delete('/workforce/:id', libCtrl.deleteAWorkForce)
 
+libRouter.post('/deduction-items', libCtrl.createDeductionItem)
+libRouter.put('/deduction-items/:id', libCtrl.updateDeductionItem)
+libRouter.get('/deduction-items', libCtrl.getManyDeductionItems)
+libRouter.get('/deduction-items/:id', libCtrl.getADeductionItem)
+libRouter.delete('/deduction-items/:id', libCtrl.deleteADeductionItem)
+
 module.exports = { libRouter }

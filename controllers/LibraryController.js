@@ -2,6 +2,7 @@ const { isValidObjectId } = require("mongoose");
 const { CostCode } = require("../models/CostCode");
 const { Material } = require("../models/Material");
 const { WorkForce } = require("../models/WorkForce");
+const { DeductionItem } = require("../models/DeductionItem");
 
 const libCtrl = {}
 
@@ -353,7 +354,7 @@ libCtrl.updateWorkForce = async (req, res) => {
     }
 }
 
-libCtrl.getAWorkForce = async(req,res)=>{
+libCtrl.getAWorkForce = async (req, res) => {
     try {
         const { id } = req.params;
         if (!isValidObjectId(id)) { return res.status(400).json({ msg: "Invalid Id" }) }
@@ -363,7 +364,7 @@ libCtrl.getAWorkForce = async(req,res)=>{
         if (!workForce) {
             return res.status(404).json({ msg: 'Not found' })
         }
-        
+
         res.status(200).json({ msg: 'success', result: workForce })
     } catch (error) {
         console.error(error)
@@ -372,7 +373,7 @@ libCtrl.getAWorkForce = async(req,res)=>{
 }
 
 
-libCtrl.deleteAWorkForce = async(req,res)=>{
+libCtrl.deleteAWorkForce = async (req, res) => {
     try {
         const { id } = req.params;
         if (!isValidObjectId(id)) { return res.status(400).json({ msg: "Invalid Id" }) }
@@ -382,7 +383,7 @@ libCtrl.deleteAWorkForce = async(req,res)=>{
         if (!workForce) {
             return res.status(404).json({ msg: 'Not found' })
         }
-        
+
         res.status(200).json({ msg: 'success' })
     } catch (error) {
         console.error(error)
@@ -418,5 +419,115 @@ libCtrl.getManyWorkForces = async (req, res) => {
         res.status(500).json({ msg: "Internal Server Error" })
     }
 }
+
+// Deduction Item CRUD
+
+libCtrl.createDeductionItem = async (req, res) => {
+    try {
+        const { name } = req.body;
+
+        if (!name?.trim()) {
+            return res.status(400).json({ msg: 'Invalid name' })
+        }
+
+        const deductionItem = await DeductionItem.create({ name })
+
+        if (!deductionItem) {
+            return res.status(500).json({ msg: 'Unable to create' })
+        }
+
+        res.status(200).json({ msg: 'success', result: deductionItem })
+    } catch (error) {
+        console.log(error)
+        res.status(500).json({ msg: 'Internal Server Error' })
+    }
+}
+
+libCtrl.updateDeductionItem = async (req, res) => {
+    try {
+        const { id } = req.params;
+        const { name } = req.body;
+
+        if (!name?.trim()) {
+            return res.status(400).json({ msg: 'Invalid name' })
+        }
+
+        const deductionItem = await DeductionItem.findByIdAndUpdate(id, {
+            $set: { name: name}
+        })
+
+        if (!deductionItem) {
+            return res.status(500).json({ msg: 'Unable to update' })
+        }
+
+        res.status(200).json({ msg: 'success', result: deductionItem })
+    } catch (error) {
+        console.log(error)
+        res.status(500).json({ msg: 'Internal Server Error' })
+    }
+}
+
+libCtrl.getADeductionItem = async (req, res) => {
+    try {
+        const { id } = req.params;
+
+        const deductionItem = await DeductionItem.findById(id)
+
+        if (!deductionItem) {
+            return res.status(404).json({ msg: 'Not found' })
+        }
+
+        res.status(200).json({ msg: 'success', result: deductionItem })
+    } catch (error) {
+        console.log(error)
+        res.status(500).json({ msg: 'Internal Server Error' })
+    }
+}
+
+libCtrl.deleteADeductionItem = async (req, res) => {
+    try {
+        const { id } = req.params;
+
+        const deductionItem = await DeductionItem.findByIdAndDelete(id)
+
+        if (!deductionItem) {
+            return res.status(404).json({ msg: 'Not found' })
+        }
+
+        res.status(200).json({ msg: 'success' })
+    } catch (error) {
+        console.log(error)
+        res.status(500).json({ msg: 'Internal Server Error' })
+    }
+}
+
+libCtrl.getManyDeductionItems = async (req, res) => {
+    try {
+        //search query;
+        const searchQuery = req.query.search;
+        const name = req.query.name;
+
+        // Paginators
+        const page = req.query.page || 1;
+        const entries = req.query.entries || 10;
+
+        const filters = {}
+
+        if (searchQuery) { filters.name = { $regex: new RegExp(searchQuery, "i") } }
+        if (name) { filters.name = name }
+
+        const deductionItems = await DeductionItem.find(filters)
+            .sort({ createdAt: -1 })
+            .skip((page - 1) * entries)
+            .limit(entries)
+
+        res.status(200).json({ msg: 'success', result: deductionItems })
+
+    } catch (error) {
+        console.error(error)
+        res.status(500).json({ msg: "Internal Server Error" })
+    }
+}
+
 
 module.exports = { libCtrl }
