@@ -45,6 +45,12 @@ projectRouter.put('/worker', projectCtrl.removeWorkForceFromWorker)
 projectRouter.get('/worker/:project', projectCtrl.listWorkersByProject )
 
 
+projectRouter.post('/attendance', projectCtrl.createAttendance)
+projectRouter.put('/attendance/:id', projectCtrl.updateAttendance)
+projectRouter.get('/attendance', projectCtrl.getManyAttendances)
+projectRouter.get('/attendance/:id', projectCtrl.getAttendance)
+projectRouter.delete('/attendance/:id', projectCtrl.deleteAttendance)
+
 projectRouter.post('', projectCtrl.createProject)
 projectRouter.put('/:id', projectCtrl.updateProject)
 projectRouter.get('', projectCtrl.getManyProjects)

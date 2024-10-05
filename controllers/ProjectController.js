@@ -7,6 +7,8 @@ const { ReceivedMaterial } = require("../models/ReceivedMaterial");
 const { UsedMaterial } = require("../models/UsedMaterial");
 const { Folder } = require("../models/Folder");
 const { Worker } = require("../models/Worker");
+const { WorkForce } = require("../models/WorkForce");
+const { Attendance } = require("../models/Attendance");
 
 const projectCtrl = {};
 
@@ -1287,6 +1289,9 @@ projectCtrl.listWorkersByProject = async (req, res) => {
         }
 
         const workers = await Worker.find({ project: project })
+            .populate('project')
+            .populate('party')
+            .populate('workForces')
 
         res.status(200).json({ msg: 'success', result: workers })
     } catch (error) {
@@ -1294,5 +1299,241 @@ projectCtrl.listWorkersByProject = async (req, res) => {
         res.status(500).json({ msg: "Internal Server Error" })
     }
 }
+
+
+// Attendance CRUD
+
+projectCtrl.createAttendance = async (req, res) => {
+    try {
+        const { project, party, workForce, date, count, isAbsent } = req.body
+
+        if (!(isValidObjectId(project) && isValidObjectId(party) && isValidObjectId(workForce))) {
+            return res.status(400).json({ msg: 'Invalid id' })
+        }
+
+        const createObj = { project, party, workForce, date, count, isAbsent }
+
+        const workForceDoc = await WorkForce.findById(workForce)
+
+        // default dailyWage should be that of workForce but it can be edited
+        if (workForceDoc) {
+            createObj.dailyWage = workForceDoc?.shiftSalary
+        }
+
+        const attendance = await Attendance.create(createObj)
+
+        res.status(200).json({ msg: 'success', result: attendance })
+    } catch (error) {
+        console.error(error)
+        res.status(500).json({ msg: "Internal Server Error" })
+    }
+}
+
+projectCtrl.updateAttendance = async (req, res) => {
+    try {
+        const { id } = req.params;
+
+        if (!isValidObjectId(id)) {
+            return res.status(400).json({ msg: 'Invalid Id' })
+        }
+
+        const updateObj = {}
+
+        for (const key of Object.keys(req.body)) {
+            const value = req.body[key];
+
+            if (typeof value === 'string' && value?.trim()) {
+                updateObj[key] = value?.trim()
+            }
+            else if (value !== undefined && value !== null) {
+                updateObj[key] = value
+            }
+        }
+
+        if (Object.keys(updateObj).length === 0) {
+            return res.status(400).json({ msg: 'No valid fields to update' });
+        }
+
+        const attendance = await Attendance.findByIdAndUpdate(id, {
+            $set: updateObj
+        }, { new: true })
+
+        if (!attendance) {
+            return res.status(404).json({ msg: 'Attendance record not found' });
+        }
+
+        res.status(200).json({ msg: 'success', result: attendance })
+    } catch (error) {
+        console.error(error)
+        res.status(500).json({ msg: "Internal Server Error" })
+    }
+}
+
+projectCtrl.getAttendance = async (req, res) => {
+    try {
+        const { id } = req.params;
+
+        if (!isValidObjectId(id)) {
+            return res.status(400).json({ msg: 'Invalid Id' })
+        }
+
+        const attendance = await Attendance.findById(id)
+            .populate('project')
+            .populate('party')
+            .populate('workForce')
+
+        if (!attendance) {
+            return res.status(404).json({ msg: 'Attendance record not found' });
+        }
+
+        res.status(200).json({ msg: 'success', result: attendance })
+    } catch (error) {
+        console.error(error)
+        res.status(500).json({ msg: "Internal Server Error" })
+    }
+}
+
+
+projectCtrl.deleteAttendance = async (req, res) => {
+    try {
+        const { id } = req.params;
+
+        if (!isValidObjectId(id)) {
+            return res.status(400).json({ msg: 'Invalid Id' })
+        }
+
+        const attendance = await Attendance.findByIdAndDelete(id)
+        if (!attendance) {
+            return res.status(404).json({ msg: 'Attendance record not found' });
+        }
+
+        res.status(200).json({ msg: 'success' })
+    } catch (error) {
+        console.error(error)
+        res.status(500).json({ msg: "Internal Server Error" })
+    }
+}
+
+
+projectCtrl.getManyAttendances = async (req, res) => {
+    try {
+        const { project } = req.params
+        const { status, date } = req.query;
+
+        if (!(isValidObjectId(project) && date)) {
+            return res.status(400).json({ msg: 'Invalid Data' })
+        }
+
+        //search query;
+        const searchQuery = req.query.search;
+
+        // Paginators
+        const page = parseInt(req.query.page, 10) || 1;
+        const entries = parseInt(req.query.entries, 10) || 10;
+
+        const filters = { project, date }
+
+        if (searchQuery) {
+            filters.$or = [
+                { siteName: { $regex: new RegExp(searchQuery, "i") } },
+                { partyName: { $regex: new RegExp(searchQuery, "i") } },
+                { workForceType: { $regex: new RegExp(searchQuery, "i") } },
+            ]
+        }
+
+        if (status === 'true' || status === 'false') {
+            filters.isActive = status === 'true';
+        }
+
+        const attendances = await Attendance.aggregate([
+            {
+                $lookup: {
+                    from: 'projects',
+                    foreignField: '_id',
+                    localField: 'project',
+                    as: 'projectDetails'
+                },
+            },
+            {
+                $unwind: {
+                    path: 'projectDetails',
+                    preserveNullAndEmptyArrays: true
+                },
+            },
+            {
+                $lookup: {
+                    from: 'parties',
+                    foreignField: '_id',
+                    localField: 'party',
+                    as: 'partyDetails'
+                },
+
+            },
+            {
+                $unwind: {
+                    path: 'partyDetails',
+                    preserveNullAndEmptyArrays: true
+                },
+
+            },
+            {
+                $lookup: {
+                    from: 'workforces',
+                    foreignField: '_id',
+                    localField: 'workForce',
+                    as: 'workForceDetails'
+                },
+
+            },
+            {
+                $unwind: {
+                    path: 'workForceDetails',
+                    preserveNullAndEmptyArrays: true
+                },
+
+            },
+            {
+                $addFields: {
+                    siteName: { $arrayElemAt: ['$projectDetails.site', 0] },
+                    partyName: { $arrayElemAt: ['$partyDetails.name', 0] },
+                    workForceType: { $arrayElemAt: ['$workForceDetails.type', 0] },
+                },
+            },
+            {
+                $match: filters,
+            },
+            {
+                $project: {
+                    siteName: 1,
+                    partyName: 1,
+                    workForceType: 1,
+                    date: 1,
+                    count: 1,
+                    isAbsent: 1,
+                    shifts: 1,
+                    dailyWage: 1,
+                    isActive: 1,
+                    createdAt: 1,
+                }
+            },
+            {
+                $sort: { createdAt: -1 }
+            },
+            {
+                $skip: (page - 1) * entries
+            },
+            {
+                $limit: entries
+            }
+        ])
+
+        res.status(200).json({ msg: 'success', result: attendances })
+
+    } catch (error) {
+        console.error(error)
+        res.status(500).json({ msg: "Internal Server Error" })
+    }
+}
+
 
 module.exports = { projectCtrl }

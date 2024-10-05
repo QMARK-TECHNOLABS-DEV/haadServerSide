@@ -5,15 +5,14 @@ const AttendanceSchema = new Schema({
     project: { type: Schema.Types.ObjectId, ref: 'Project' },
     party: { type: Schema.Types.ObjectId, ref: 'Party' },
     workForce: { type: Schema.Types.ObjectId, ref: 'WorkForce' },
-    
-    date: { type: Date },
-    isActive: { type: Boolean, default: true },
-    count: { type: Number },
-    shifts: { type: Number },
-    isAbsent: { type: Boolean, default: false },
 
-    // default dailyWage should be that of workForce but it can be edited
-    dailyWage:{type: Number},
+    date: { type: String },
+    count: { type: Number, default: null },
+    isAbsent: { type: Boolean, default: false },
+    shifts: { type: Number, default: 1 },
+    
+    dailyWage: { type: Number },
+    isActive: { type: Boolean, default: true },
 
     overtimeHours: { type: Number },
     overtimeRatePerHour: { type: Number },
@@ -22,7 +21,10 @@ const AttendanceSchema = new Schema({
     latefineRatePerHour: { type: Number },
 
     allowance: { type: Number },
+    allowanceReason: { type: String },
+
     deduction: { type: Number },
+    deductionReason: { type: String },
 
     note: { type: String },
     file: {
