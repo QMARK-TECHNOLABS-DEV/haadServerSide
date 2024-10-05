@@ -1,6 +1,7 @@
 const { isValidObjectId } = require("mongoose");
 const { CostCode } = require("../models/CostCode");
 const { Material } = require("../models/Material");
+const { WorkForce } = require("../models/WorkForce");
 
 const libCtrl = {}
 
@@ -80,7 +81,7 @@ libCtrl.getACostCode = async (req, res) => {
         if (!isValidObjectId(id)) { return res.status(400).json({ msg: "Invalid Id" }) }
 
         const costcode = await CostCode.findById(id)
-        .populate('parent', '_id name')
+            .populate('parent', '_id name')
 
         if (!costcode) {
             return res.status(404).json({ msg: "Cost Code Not Found" })
@@ -151,7 +152,7 @@ libCtrl.createMaterial = async (req, res) => {
             return res.status(400).json({ msg: "Invalid name" })
         }
 
-        const createObj = {name, unit, gst};
+        const createObj = { name, unit, gst };
 
         if (costCode && isValidObjectId(costCode)) {
             createObj.costCode = costCode;
@@ -177,17 +178,17 @@ libCtrl.updateMaterial = async (req, res) => {
         const { id } = req.params;
         if (!isValidObjectId(id)) { return res.status(400).json({ msg: "Invalid Id" }) }
 
-        const {costCode } = req.body;
+        const { costCode } = req.body;
 
         const updateObj = {};
 
-        for(const key of Object.keys(req.body)){
+        for (const key of Object.keys(req.body)) {
             const value = req.body[key]
 
-            if(value === 'string' && value?.trim()){
+            if (value === 'string' && value?.trim()) {
                 updateObj[key] = value;
             }
-            else if(value === 'number'){
+            else if (value === 'number') {
                 updateObj[key] = value;
             }
         }
@@ -219,7 +220,7 @@ libCtrl.getAMaterial = async (req, res) => {
         if (!isValidObjectId(id)) { return res.status(400).json({ msg: "Invalid Id" }) }
 
         const material = await Material.findById(id)
-        .populate('costCode', '_id name')
+            .populate('costCode', '_id name')
 
         if (!material) {
             return res.status(404).json({ msg: "Material Not Found" })
@@ -274,6 +275,143 @@ libCtrl.deleteAMaterial = async (req, res) => {
         }
 
         res.status(200).json({ msg: 'success' })
+
+    } catch (error) {
+        console.error(error)
+        res.status(500).json({ msg: "Internal Server Error" })
+    }
+}
+
+
+libCtrl.createWorkForce = async (req, res) => {
+    try {
+        const { type, shiftSalary, costCode } = req.body;
+
+        if (!type?.trim()) {
+            return res.status(400).json({ msg: "Invalid type" })
+        }
+
+        const createObj = { type };
+
+        if (typeof shiftSalary === 'number') {
+            createObj.shiftSalary = shiftSalary;
+        }
+
+        if (costCode && isValidObjectId(costCode)) {
+            createObj.costCode = costCode;
+        }
+
+        const workForce = await WorkForce.create(createObj);
+
+        if (!workForce) {
+            return res.status(500).json({ msg: 'Unable to create' })
+        }
+
+        res.status(200).json({ msg: 'success', result: workForce })
+
+    } catch (error) {
+        console.error(error)
+        res.status(500).json({ msg: "Internal Server Error" })
+    }
+}
+
+libCtrl.updateWorkForce = async (req, res) => {
+    try {
+
+        const { id } = req.params;
+        if (!isValidObjectId(id)) { return res.status(400).json({ msg: "Invalid Id" }) }
+
+        const { type, shiftSalary, costCode } = req.body;
+
+        const updateObj = {};
+
+        if (type?.trim()) {
+            updateObj.type = type
+        }
+
+        if (typeof shiftSalary === 'number') {
+            updateObj.shiftSalary = shiftSalary;
+        }
+
+        if (costCode && isValidObjectId(costCode)) {
+            updateObj.costCode = costCode;
+        }
+
+        const workForce = await WorkForce.findByIdAndUpdate(id, {
+            $set: updateObj
+        });
+
+        if (!workForce) {
+            return res.status(500).json({ msg: 'Unable to update' })
+        }
+
+        res.status(200).json({ msg: 'success', result: workForce })
+
+    } catch (error) {
+        console.error(error)
+        res.status(500).json({ msg: "Internal Server Error" })
+    }
+}
+
+libCtrl.getAWorkForce = async(req,res)=>{
+    try {
+        const { id } = req.params;
+        if (!isValidObjectId(id)) { return res.status(400).json({ msg: "Invalid Id" }) }
+
+        const workForce = await WorkForce.findById(id);
+
+        if (!workForce) {
+            return res.status(404).json({ msg: 'Not found' })
+        }
+        
+        res.status(200).json({ msg: 'success', result: workForce })
+    } catch (error) {
+        console.error(error)
+        res.status(500).json({ msg: "Internal Server Error" })
+    }
+}
+
+
+libCtrl.deleteAWorkForce = async(req,res)=>{
+    try {
+        const { id } = req.params;
+        if (!isValidObjectId(id)) { return res.status(400).json({ msg: "Invalid Id" }) }
+
+        const workForce = await WorkForce.findByIdAndDelete(id);
+
+        if (!workForce) {
+            return res.status(404).json({ msg: 'Not found' })
+        }
+        
+        res.status(200).json({ msg: 'success' })
+    } catch (error) {
+        console.error(error)
+        res.status(500).json({ msg: "Internal Server Error" })
+    }
+}
+
+libCtrl.getManyWorkForces = async (req, res) => {
+    try {
+        //search query;
+        const searchQuery = req.query.search;
+        const name = req.query.name;
+
+        // Paginators
+        const page = req.query.page || 1;
+        const entries = req.query.entries || 10;
+
+        const filters = {}
+
+        if (searchQuery) { filters.name = { $regex: new RegExp(searchQuery, "i") } }
+        if (name) { filters.name = name }
+
+        const workForces = await WorkForce.find(filters)
+            .populate('costCode', '_id name')
+            .sort({ createdAt: -1 })
+            .skip((page - 1) * entries)
+            .limit(entries)
+
+        res.status(200).json({ msg: 'success', result: workForces })
 
     } catch (error) {
         console.error(error)

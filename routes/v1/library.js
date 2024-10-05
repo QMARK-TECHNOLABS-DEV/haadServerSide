@@ -15,4 +15,10 @@ libRouter.get('/materials', libCtrl.getAllMaterials)
 libRouter.get('/materials/:id', libCtrl.getAMaterial)
 libRouter.delete('/materials/:id', libCtrl.deleteAMaterial)
 
+libRouter.post('/workforce', libCtrl.createWorkForce)
+libRouter.put('/workforce/:id', libCtrl.updateWorkForce)
+libRouter.get('/workforce', libCtrl.getManyWorkForces)
+libRouter.get('/workforce/:id', libCtrl.getAWorkForce)
+libRouter.delete('/workforce/:id', libCtrl.deleteAWorkForce)
+
 module.exports = { libRouter }
