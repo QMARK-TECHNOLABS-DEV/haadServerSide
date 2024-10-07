@@ -103,9 +103,8 @@ libCtrl.getAllCostCodes = async (req, res) => {
         const name = req.query.name;
 
         // Paginators
-        const page = req.query.page || 1;
-        const entries = req.query.entries || 10;
-
+        const page = parseInt(req.query.page) || 1;
+        const entries = parseInt(req.query.entries) || 10;
         const filters = {}
 
         if (searchQuery) { filters.name = { $regex: new RegExp(searchQuery, "i") } }
@@ -242,9 +241,8 @@ libCtrl.getAllMaterials = async (req, res) => {
         const name = req.query.name;
 
         // Paginators
-        const page = req.query.page || 1;
-        const entries = req.query.entries || 10;
-
+        const page = parseInt(req.query.page) || 1;
+        const entries = parseInt(req.query.entries) || 10;
         const filters = {}
 
         if (searchQuery) { filters.name = { $regex: new RegExp(searchQuery, "i") } }
@@ -398,9 +396,8 @@ libCtrl.getManyWorkForces = async (req, res) => {
         const name = req.query.name;
 
         // Paginators
-        const page = req.query.page || 1;
-        const entries = req.query.entries || 10;
-
+        const page = parseInt(req.query.page) || 1;
+        const entries = parseInt(req.query.entries) || 10;
         const filters = {}
 
         if (searchQuery) { filters.name = { $regex: new RegExp(searchQuery, "i") } }
@@ -508,9 +505,8 @@ libCtrl.getManyDeductionItems = async (req, res) => {
         const name = req.query.name;
 
         // Paginators
-        const page = req.query.page || 1;
-        const entries = req.query.entries || 10;
-
+        const page = parseInt(req.query.page) || 1;
+        const entries = parseInt(req.query.entries) || 10;
         const filters = {}
 
         if (searchQuery) { filters.name = { $regex: new RegExp(searchQuery, "i") } }

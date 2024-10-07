@@ -7,10 +7,12 @@ const { uploadsRouter } = require("./v1/uploads");
 const { userRouter } = require("./v1/users");
 const { partyRouter } = require("./v1/party");
 const { projectRouter } = require("./v1/projects");
+const { dataRouter } = require("./v1/data");
 
 const v1Router = require("express").Router();
 
 v1Router.use('/auth', authRouter)
+v1Router.use('/data', dataRouter)
 
 // v1Router.use(authMiddleware)
 // v1Router.use(userChecker)
