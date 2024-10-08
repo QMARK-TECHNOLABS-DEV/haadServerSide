@@ -4,6 +4,7 @@ const { Project } = require("../models/Project");
 const { PaymentOut } = require("../models/PaymentOut");
 const { Invoice } = require("../models/Invoice");
 const { OtherExpense } = require("../models/OtherExpense");
+const { MaterialReturn } = require("../models/MaterialReturn");
 
 const txnCtrl = {}
 
@@ -121,7 +122,7 @@ txnCtrl.deleteAPaymentIn = async (req, res) => {
 
 txnCtrl.getManyPaymentIn = async (req, res) => {
     try {
-        const {startDate, endDate, payMode }  = req.query;
+        const { startDate, endDate, payMode } = req.query;
 
         // Paginators
         const page = parseInt(req.query.page) || 1;
@@ -135,15 +136,15 @@ txnCtrl.getManyPaymentIn = async (req, res) => {
             }
         }
 
-        for(const key of ['category', 'entryBy', 'party', 'costCode']){
+        for (const key of ['category', 'entryBy', 'party', 'costCode']) {
             const value = req.query[key];
 
-            if(isValidObjectId(value)){
+            if (isValidObjectId(value)) {
                 filters[key] = value
             }
         }
 
-        if(payMode?.trim()){
+        if (payMode?.trim()) {
             filters.payMode = payMode
         }
 
@@ -274,7 +275,7 @@ txnCtrl.deleteAPaymentOut = async (req, res) => {
 
 txnCtrl.getManyPaymentOut = async (req, res) => {
     try {
-        const {startDate, endDate, payMode }  = req.query;
+        const { startDate, endDate, payMode } = req.query;
 
         // Paginators
         const page = parseInt(req.query.page) || 1;
@@ -288,15 +289,15 @@ txnCtrl.getManyPaymentOut = async (req, res) => {
             }
         }
 
-        for(const key of ['category', 'entryBy', 'party', 'costCode']){
+        for (const key of ['category', 'entryBy', 'party', 'costCode']) {
             const value = req.query[key];
 
-            if(isValidObjectId(value)){
+            if (isValidObjectId(value)) {
                 filters[key] = value
             }
         }
 
-        if(payMode?.trim()){
+        if (payMode?.trim()) {
             filters.payMode = payMode
         }
 
@@ -414,7 +415,7 @@ txnCtrl.deleteInvoice = async (req, res) => {
         if (!isValidObjectId(id)) { return res.status(400).json({ msg: "Invalid Id" }) }
 
         const invoice = await Invoice.findByIdAndDelete(id)
-           
+
         if (!invoice) {
             return res.status(404).json({ msg: "Not Found" })
         }
@@ -429,7 +430,7 @@ txnCtrl.deleteInvoice = async (req, res) => {
 
 txnCtrl.getManyInvoice = async (req, res) => {
     try {
-        const {startDate, endDate }  = req.query;
+        const { startDate, endDate } = req.query;
 
         // Paginators
         const page = parseInt(req.query.page) || 1;
@@ -443,15 +444,20 @@ txnCtrl.getManyInvoice = async (req, res) => {
             }
         }
 
-        for(const key of ['party', 'entryBy', 'project']){
+        for (const key of ['party', 'entryBy', 'project']) {
             const value = req.query[key];
 
-            if(isValidObjectId(value)){
+            if (isValidObjectId(value)) {
                 filters[key] = value
             }
         }
 
         const invoices = await Invoice.find(filters)
+            .populate('party', '_id name')
+            .populate('items')
+            .populate('deduction')
+            .populate('entryBy', '_id name')
+            .populate('project', '_id site')
             .sort({ createdAt: -1 })
             .skip((page - 1) * entries)
             .limit(entries)
@@ -469,8 +475,8 @@ txnCtrl.getManyInvoice = async (req, res) => {
 txnCtrl.createOtherExpense = async (req, res) => {
     try {
         const {
-            date, party, quantity, unit, rate, subtotal, 
-            extraCharge, discount, gst, 
+            date, party, quantity, unit, rate, subtotal,
+            extraCharge, discount, gst,
             amount, costCode, note, files, entryBy, project
         } = req.body
 
@@ -484,8 +490,8 @@ txnCtrl.createOtherExpense = async (req, res) => {
         }
 
         const createObj = {
-            date, party, quantity, unit, rate, subtotal, 
-            extraCharge, discount, gst, 
+            date, party, quantity, unit, rate, subtotal,
+            extraCharge, discount, gst,
             amount, costCode, note, files, entryBy, project
         }
 
@@ -578,9 +584,9 @@ txnCtrl.deleteOtherExpense = async (req, res) => {
     }
 }
 
-txnCtrl.getManyInvoice = async (req, res) => {
+txnCtrl.getManyOtherExpense = async (req, res) => {
     try {
-        const {startDate, endDate }  = req.query;
+        const { startDate, endDate } = req.query;
 
         // Paginators
         const page = parseInt(req.query.page) || 1;
@@ -594,20 +600,222 @@ txnCtrl.getManyInvoice = async (req, res) => {
             }
         }
 
-        for(const key of ['party', 'entryBy', 'project']){
+        for (const key of ['party', 'entryBy', 'project']) {
             const value = req.query[key];
 
-            if(isValidObjectId(value)){
+            if (isValidObjectId(value)) {
                 filters[key] = value
             }
         }
 
-        const invoices = await Invoice.find(filters)
+        const otherExpenses = await OtherExpense.find(filters)
+            .populate('party', '_id name')
+            .populate('entryBy', '_id name')
+            .populate('project', '_id site')
             .sort({ createdAt: -1 })
             .skip((page - 1) * entries)
             .limit(entries)
 
-        res.status(200).json({ msg: 'success', result: invoices })
+        res.status(200).json({ msg: 'success', result: otherExpenses })
+    } catch (error) {
+        console.error(error)
+        res.status(500).json({ msg: "Internal Server Error" })
+    }
+}
+
+// MATERIAL RETURN
+
+txnCtrl.createMaterialReturn = async (req, res) => {
+    try {
+        const {
+            date, party, amount, note, refNum, files,
+            entryBy, project
+        } = req.body
+
+        let { materials } = req.body;
+
+        if (!(project && isValidObjectId(project))) {
+            return res.status(400).json({ msg: 'Invalid Data' })
+        }
+
+        const existingProject = await Project.findById(project);
+        if (!existingProject) {
+            return res.status(400).json({ msg: 'Invalid Project' })
+        }
+
+        materials = materials?.filter((item, i) => isValidObjectId(item.material))
+
+        const createObj = {
+            date, party, amount, note, refNum, files,
+            entryBy, project
+        }
+
+
+        const materialReturn = await MaterialReturn.create(createObj);
+
+        if (!materialReturn) {
+            return res.status(500).json({ msg: 'Unable to create' })
+        }
+
+        res.status(200).json({ msg: 'success', result: materialReturn })
+    } catch (error) {
+        console.error(error)
+        res.status(500).json({ msg: "Internal Server Error" })
+    }
+}
+
+
+txnCtrl.updateMaterialReturn = async(req, res)=>{
+    try {
+        const { id } = req.params;
+
+        const updateObj = {}
+
+        for (const key of Object.keys(req.body)) {
+            const value = req.body[key];
+
+            if (key === 'materials') {
+                updateObj[key] = value?.filter((item, i) => isValidObjectId(item?.material))
+            }
+            else if (typeof value === 'string' && value?.trim()) {
+                updateObj[key] = value
+            }
+            else if (value) {
+                updateObj[key] = value
+            }
+        }
+
+        const materialReturn = await MaterialReturn.findByIdAndUpdate(id, {
+            $set: updateObj
+        }, { new: true })
+
+        if (!materialReturn) {
+            return res.status(500).json({ msg: 'Unable to update' })
+        }
+
+        res.status(200).json({ msg: 'success', result: materialReturn })
+    } catch (error) {
+        console.error(error)
+        res.status(500).json({ msg: "Internal Server Error" })
+    }
+}
+
+
+txnCtrl.getMaterialReturn = async(req,res)=>{
+    try {
+        const { id } = req.params;
+        if (!isValidObjectId(id)) { return res.status(400).json({ msg: "Invalid Id" }) }
+
+        const materialReturn = await MaterialReturn.findById(id)
+            .populate('materials.material')
+            .populate('entryBy', '_id name')
+            .populate('project', '_id site')
+
+        if (!materialReturn) {
+            return res.status(404).json({ msg: "Not Found" })
+        }
+
+        res.status(200).json({ msg: 'success', result: materialReturn })
+
+    } catch (error) {
+        console.error(error)
+        res.status(500).json({ msg: "Internal Server Error" })
+    }
+}
+
+
+txnCtrl.deleteMaterialReturn = async(req,res)=>{
+    try {
+        const { id } = req.params;
+        if (!isValidObjectId(id)) { return res.status(400).json({ msg: "Invalid Id" }) }
+
+        const materialReturn = await MaterialReturn.findByIdAndDelete(id)
+
+        if (!materialReturn) {
+            return res.status(404).json({ msg: "Not Found" })
+        }
+
+        res.status(200).json({ msg: 'success'})
+    } catch (error) {
+        console.error(error)
+        res.status(500).json({ msg: "Internal Server Error" })
+    }
+}
+
+
+txnCtrl.getManyMaterialReturn = async(req,res)=>{
+    try {
+        //search query;
+        const searchQuery = req.query.search;
+
+        // Paginators
+        const page = parseInt(req.query.page) || 1;
+        const entries = parseInt(req.query.entries) || 10;
+
+        let pipeline = [
+            {
+                $lookup: {
+                    from: 'materials',
+                    localField: 'materials.material',
+                    foreignField: '_id',
+                    as: 'materialDetails'
+                }
+            },
+            {
+                $unwind: '$materialDetails'
+            }
+        ];
+
+        if (searchQuery) {
+            pipeline.push({
+                $match: {
+                    'materialDetails.name': { $regex: new RegExp(searchQuery, "i") }
+                }
+            });
+        }
+
+        pipeline.push({
+            $lookup: {
+                from: 'parties',
+                localField: 'entryBy',
+                foreignField: '_id',
+                as: 'entryByDetails'
+            }
+        });
+
+        pipeline.push({
+            $lookup: {
+                from: 'parties',
+                localField: 'party',
+                foreignField: '_id',
+                as: 'partyDetails'
+            }
+        });
+
+        pipeline.push({
+            $lookup: {
+                from: 'projects',
+                localField: 'project',
+                foreignField: '_id',
+                as: 'projectDetails'
+            }
+        });
+
+        pipeline.push(
+            { $unwind: '$entryByDetails' },
+            { $unwind: '$partyDetails' },
+            { $unwind: '$projectDetails' }
+        );
+
+        pipeline.push(
+            { $sort: { createdAt: -1 } },
+            { $skip: (page - 1) * entries },
+            { $limit: entries }
+        );
+
+        const materialReturns = await MaterialReturn.aggregate(pipeline).exec();
+        
+        res.status(200).json({ msg: 'success', result : materialReturns})
     } catch (error) {
         console.error(error)
         res.status(500).json({ msg: "Internal Server Error" })

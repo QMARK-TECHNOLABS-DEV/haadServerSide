@@ -450,8 +450,8 @@ projectCtrl.getManyPurchasedMaterials = async (req, res) => {
         const searchQuery = req.query.search;
 
         // Paginators
-        const page = req.query.page || 1;
-        const entries = req.query.entries || 10;
+        const page = parseInt(req.query.page) || 1;
+        const entries = parseInt(req.query.entries) || 10;
 
         let pipeline = [
             {

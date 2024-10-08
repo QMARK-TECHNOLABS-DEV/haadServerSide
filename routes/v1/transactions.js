@@ -28,4 +28,10 @@ txnRouter.get('/other-expenses', txnCtrl.getManyOtherExpense)
 txnRouter.get('/other-expenses/:id', txnCtrl.getOtherExpense)
 txnRouter.delete('/other-expenses/:id', txnCtrl.deleteOtherExpense)
 
+txnRouter.post('/material-returns', txnCtrl.createMaterialReturn)
+txnRouter.put('/material-returns/:id', txnCtrl.updateMaterialReturn)
+txnRouter.get('/material-returns', txnCtrl.getManyMaterialReturn)
+txnRouter.get('/material-returns/:id', txnCtrl.getMaterialReturn)
+txnRouter.delete('/material-returns/:id', txnCtrl.deleteMaterialReturn)
+
 module.exports = {txnRouter}
