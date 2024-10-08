@@ -14,6 +14,9 @@ const IReceivedSchema = new Schema({
         name: { type: String },
     }],
 
+    entryBy: { type: Schema.Types.ObjectId, ref: 'Party' },
+    project: { type: Schema.Types.ObjectId, ref: 'Project' },
+
 }, { timestamps: true });
 
 const IReceived = mongoose.model('IReceived', IReceivedSchema);

@@ -24,7 +24,10 @@ const MaterialReturnSchema = new Schema({
         name: { type: String },
     }],
 
-    isApproved:{type:Boolean, default:false}
+    isApproved:{type:Boolean, default:false},
+
+    entryBy: { type: Schema.Types.ObjectId, ref: 'Party' },
+    project: { type: Schema.Types.ObjectId, ref: 'Project' },
 
 }, { timestamps: true });
 

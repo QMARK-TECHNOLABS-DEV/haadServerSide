@@ -17,6 +17,9 @@ const DebitNoteSchema = new Schema({
         name: { type: String },
     }],
 
+    entryBy: { type: Schema.Types.ObjectId, ref: 'Party' },
+    project: { type: Schema.Types.ObjectId, ref: 'Project' },
+
     isApproved: { type: Boolean, default: false }
 
 }, { timestamps: true });
