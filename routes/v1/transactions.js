@@ -46,4 +46,10 @@ txnRouter.get('/party-to-party', txnCtrl.getManyPartyToParty)
 txnRouter.get('/party-to-party/:id', txnCtrl.getPartyToParty)
 txnRouter.delete('/party-to-party/:id', txnCtrl.deletePartyToParty)
 
+txnRouter.post('/debit-notes', txnCtrl.createDebitNote)
+txnRouter.put('/debit-notes/:id', txnCtrl.updateDebitNote)
+txnRouter.get('/debit-notes', txnCtrl.getManyDebitNote)
+txnRouter.get('/debit-notes/:id', txnCtrl.getDebitNote)
+txnRouter.delete('/debit-notes/:id', txnCtrl.deleteDebitNote)
+
 module.exports = {txnRouter}

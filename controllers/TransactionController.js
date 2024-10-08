@@ -126,11 +126,16 @@ txnCtrl.deleteAPaymentIn = async (req, res) => {
 txnCtrl.getManyPaymentIn = async (req, res) => {
     try {
         const { startDate, endDate, payMode } = req.query;
+        const { project } = req.query;
+
+        if (!isValidObjectId(project)) {
+            return res.status(400).json({ msg: 'Invalid id' })
+        }
 
         // Paginators
         const page = parseInt(req.query.page) || 1;
         const entries = parseInt(req.query.entries) || 10;
-        const filters = {}
+        const filters = {project}
 
         if (startDate && endDate) {
             filters.date = {
@@ -279,11 +284,16 @@ txnCtrl.deleteAPaymentOut = async (req, res) => {
 txnCtrl.getManyPaymentOut = async (req, res) => {
     try {
         const { startDate, endDate, payMode } = req.query;
+        const { project } = req.query;
+
+        if (!isValidObjectId(project)) {
+            return res.status(400).json({ msg: 'Invalid id' })
+        }
 
         // Paginators
         const page = parseInt(req.query.page) || 1;
         const entries = parseInt(req.query.entries) || 10;
-        const filters = {}
+        const filters = {project}
 
         if (startDate && endDate) {
             filters.date = {
@@ -434,11 +444,16 @@ txnCtrl.deleteInvoice = async (req, res) => {
 txnCtrl.getManyInvoice = async (req, res) => {
     try {
         const { startDate, endDate } = req.query;
+        const { project } = req.query;
+
+        if (!isValidObjectId(project)) {
+            return res.status(400).json({ msg: 'Invalid id' })
+        }
 
         // Paginators
         const page = parseInt(req.query.page) || 1;
         const entries = parseInt(req.query.entries) || 10;
-        const filters = {}
+        const filters = {project}
 
         if (startDate && endDate) {
             filters.date = {
@@ -447,7 +462,7 @@ txnCtrl.getManyInvoice = async (req, res) => {
             }
         }
 
-        for (const key of ['party', 'entryBy', 'project']) {
+        for (const key of ['party', 'entryBy']) {
             const value = req.query[key];
 
             if (isValidObjectId(value)) {
@@ -590,11 +605,16 @@ txnCtrl.deleteOtherExpense = async (req, res) => {
 txnCtrl.getManyOtherExpense = async (req, res) => {
     try {
         const { startDate, endDate } = req.query;
+        const { project } = req.query;
+
+        if (!isValidObjectId(project)) {
+            return res.status(400).json({ msg: 'Invalid id' })
+        }
 
         // Paginators
         const page = parseInt(req.query.page) || 1;
         const entries = parseInt(req.query.entries) || 10;
-        const filters = {}
+        const filters = { project}
 
         if (startDate && endDate) {
             filters.date = {
@@ -748,6 +768,14 @@ txnCtrl.deleteMaterialReturn = async (req, res) => {
 
 txnCtrl.getManyMaterialReturn = async (req, res) => {
     try {
+        const { project } = req.query;
+
+        if (!isValidObjectId(project)) {
+            return res.status(400).json({ msg: 'Invalid id' })
+        }
+
+        const filterFirst = { project }
+
         //search query;
         const searchQuery = req.query.search;
 
@@ -756,6 +784,9 @@ txnCtrl.getManyMaterialReturn = async (req, res) => {
         const entries = parseInt(req.query.entries) || 10;
 
         let pipeline = [
+            {
+                $match: filterFirst
+            },
             {
                 $lookup: {
                     from: 'materials',
@@ -945,6 +976,15 @@ txnCtrl.deleteMaterialTransfer = async (req, res) => {
 
 txnCtrl.getManyMaterialTransfer = async (req, res) => {
     try {
+
+        const { project } = req.query;
+
+        if (!isValidObjectId(project)) {
+            return res.status(400).json({ msg: 'Invalid id' })
+        }
+
+        const filterFirst = { project }
+
         //search query;
         const searchQuery = req.query.search;
 
@@ -953,6 +993,9 @@ txnCtrl.getManyMaterialTransfer = async (req, res) => {
         const entries = parseInt(req.query.entries) || 10;
 
         let pipeline = [
+            {
+                $match: filterFirst
+            },
             {
                 $lookup: {
                     from: 'materials',
@@ -1137,12 +1180,16 @@ txnCtrl.deletePartyToParty = async (req, res) => {
 
 txnCtrl.getManyPartyToParty = async (req, res) => {
     try {
-        const { startDate, endDate } = req.query;
+        const { startDate, endDate, project } = req.query;
+
+        if (!isValidObjectId(project)) {
+            return res.status(400).json({ msg: 'Invalid id' })
+        }
 
         // Paginators
         const page = parseInt(req.query.page) || 1;
         const entries = parseInt(req.query.entries) || 10;
-        const filters = {}
+        const filters = { project }
 
         if (startDate && endDate) {
             filters.date = {
@@ -1177,26 +1224,25 @@ txnCtrl.getManyPartyToParty = async (req, res) => {
 txnCtrl.createDebitNote = async (req, res) => {
     try {
         const { date, party, subtotal, gst, amount,
-            note, refNum, files } = req.body;
+            note, refNum, files, entryBy, project } = req.body;
 
         let { items } = req.body;
 
-        if (!isValidObjectId(party)) {
+        if (!(isValidObjectId(party) && isValidObjectId(project))) {
             return res.status(400).json({ msg: 'Invalid id' })
         }
 
         const createObj = {
             date, party, subtotal, gst, amount,
-            note, refNum, files, items
+            note, refNum, files, items, entryBy, project
         }
-
 
         if (Array.isArray(items) && items?.length) {
             items = items.filter(item => isValidObjectId(item));
-            
+
             createObj.items = items;
         }
-        
+
         const result = await DebitNote.create(createObj);
 
         if (!result) {
@@ -1204,6 +1250,121 @@ txnCtrl.createDebitNote = async (req, res) => {
         }
 
         res.status(200).json({ msg: 'success', result })
+    } catch (error) {
+        console.error(error)
+        res.status(500).json({ msg: "Internal Server Error" })
+    }
+}
+
+txnCtrl.updateDebitNote = async (req, res) => {
+    try {
+        const { id } = req.params;
+
+        const updateObj = {}
+        for (const key of Object.keys(req.body)) {
+            const value = req.body[key];
+
+            if (typeof value === 'string' && value?.trim()) {
+                updateObj[key] = value?.trim()
+            }
+            else if (value !== undefined && value !== null) {
+                updateObj[key] = value
+            }
+        }
+
+        const debitNote = await DebitNote.findByIdAndUpdate(id, {
+            $set: updateObj
+        }, { new: true })
+
+        if (!debitNote) {
+            return res.status(500).json({ msg: 'Unable to update' })
+        }
+
+        res.status(200).json({ msg: 'success', result: debitNote })
+
+    } catch (error) {
+        console.error(error)
+        res.status(500).json({ msg: "Internal Server Error" })
+    }
+}
+
+txnCtrl.getDebitNote = async (req, res) => {
+    try {
+        const { id } = req.params;
+        if (!isValidObjectId(id)) { return res.status(400).json({ msg: "Invalid Id" }) }
+
+        const debitNote = await DebitNote.findById(id)
+            .populate('party', '_id name')
+            .populate('items')
+            .populate('entryBy', '_id name')
+            .populate('project', '_id site')
+
+        if (!debitNote) {
+            return res.status(404).json({ msg: "Not Found" })
+        }
+
+        res.status(200).json({ msg: 'success', result: debitNote })
+
+    } catch (error) {
+        console.error(error)
+        res.status(500).json({ msg: "Internal Server Error" })
+    }
+}
+
+txnCtrl.deleteDebitNote = async (req, res) => {
+    try {
+        const { id } = req.params;
+        if (!isValidObjectId(id)) { return res.status(400).json({ msg: "Invalid Id" }) }
+
+        const debitNote = await DebitNote.findByIdAndDelete(id)
+
+        if (!debitNote) {
+            return res.status(404).json({ msg: "Not Found" })
+        }
+
+        res.status(200).json({ msg: 'success' })
+
+    } catch (error) {
+        console.error(error)
+        res.status(500).json({ msg: "Internal Server Error" })
+    }
+}
+
+
+txnCtrl.getManyDebitNote = async (req, res) => {
+    try {
+        const { startDate, endDate, project } = req.query;
+
+        if (!isValidObjectId(project)) {
+            return res.status(400).json({ msg: 'Invalid id' })
+        }
+
+        // Paginators
+        const page = parseInt(req.query.page) || 1;
+        const entries = parseInt(req.query.entries) || 10;
+        const filters = { project }
+
+        if (startDate && endDate) {
+            filters.date = {
+                $gte: startDate,
+                $lte: endDate
+            }
+        }
+
+        for (const key of ['entryBy', 'party']) {
+            const value = req.query[key];
+
+            if (isValidObjectId(value)) {
+                filters[key] = value
+            }
+        }
+
+        const debitNotes = await DebitNote.find(filters)
+            .sort({ createdAt: -1 })
+            .skip((page - 1) * entries)
+            .limit(entries)
+
+        res.status(200).json({ msg: 'success', result: debitNotes })
     } catch (error) {
         console.error(error)
         res.status(500).json({ msg: "Internal Server Error" })
