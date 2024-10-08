@@ -34,4 +34,10 @@ txnRouter.get('/material-returns', txnCtrl.getManyMaterialReturn)
 txnRouter.get('/material-returns/:id', txnCtrl.getMaterialReturn)
 txnRouter.delete('/material-returns/:id', txnCtrl.deleteMaterialReturn)
 
+txnRouter.post('/material-transfers', txnCtrl.createMaterialTransfer)
+txnRouter.put('/material-transfers/:id', txnCtrl.updateMaterialTransfer)
+txnRouter.get('/material-transfers', txnCtrl.getManyMaterialTransfer)
+txnRouter.get('/material-transfers/:id', txnCtrl.getMaterialTransfer)
+txnRouter.delete('/material-transfers/:id', txnCtrl.deleteMaterialTransfer)
+
 module.exports = {txnRouter}

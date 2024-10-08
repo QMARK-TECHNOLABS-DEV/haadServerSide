@@ -5,6 +5,7 @@ const { PaymentOut } = require("../models/PaymentOut");
 const { Invoice } = require("../models/Invoice");
 const { OtherExpense } = require("../models/OtherExpense");
 const { MaterialReturn } = require("../models/MaterialReturn");
+const { MaterialTransfer } = require("../models/MaterialTransfer");
 
 const txnCtrl = {}
 
@@ -821,5 +822,203 @@ txnCtrl.getManyMaterialReturn = async(req,res)=>{
         res.status(500).json({ msg: "Internal Server Error" })
     }
 }
+
+
+// MATERIAL TRANSFER CRUD
+
+txnCtrl.createMaterialTransfer = async (req, res) => {
+    try {
+        const {
+            date, toProject, amount, note, refNum, files,
+            entryBy, project
+        } = req.body
+
+        let { materials } = req.body;
+
+        if (!(isValidObjectId(toProject) && isValidObjectId(project))) {
+            return res.status(400).json({ msg: 'Invalid Data' })
+        }
+
+        const existingProject = await Project.findById(project);
+        if (!existingProject) {
+            return res.status(400).json({ msg: 'Invalid Project' })
+        }
+
+        materials = materials?.filter((item, i) => isValidObjectId(item.material))
+
+        const createObj = {
+            date, toProject, amount, note, refNum, files,
+            entryBy, project
+        }
+
+        const materialTransfer = await MaterialTransfer.create(createObj);
+
+        if (!materialTransfer) {
+            return res.status(500).json({ msg: 'Unable to create' })
+        }
+
+        res.status(200).json({ msg: 'success', result: materialTransfer })
+    } catch (error) {
+        console.error(error)
+        res.status(500).json({ msg: "Internal Server Error" })
+    }
+}
+
+
+txnCtrl.updateMaterialTransfer = async(req, res)=>{
+    try {
+        const { id } = req.params;
+
+        const updateObj = {}
+
+        for (const key of Object.keys(req.body)) {
+            const value = req.body[key];
+
+            if (key === 'materials') {
+                updateObj[key] = value?.filter((item, i) => isValidObjectId(item?.material))
+            }
+            else if (typeof value === 'string' && value?.trim()) {
+                updateObj[key] = value
+            }
+            else if (value) {
+                updateObj[key] = value
+            }
+        }
+
+        const materialTransfer = await MaterialTransfer.findByIdAndUpdate(id, {
+            $set: updateObj
+        }, { new: true })
+
+        if (!materialTransfer) {
+            return res.status(500).json({ msg: 'Unable to update' })
+        }
+
+        res.status(200).json({ msg: 'success', result: materialTransfer })
+    } catch (error) {
+        console.error(error)
+        res.status(500).json({ msg: "Internal Server Error" })
+    }
+}
+
+txnCtrl.getMaterialTransfer = async(req,res)=>{
+    try {
+        const { id } = req.params;
+        if (!isValidObjectId(id)) { return res.status(400).json({ msg: "Invalid Id" }) }
+
+        const materialTransfer = await MaterialTransfer.findById(id)
+            .populate('materials.material')
+            .populate('entryBy', '_id name')
+            .populate('project', '_id site')
+
+        if (!materialTransfer) {
+            return res.status(404).json({ msg: "Not Found" })
+        }
+
+        res.status(200).json({ msg: 'success', result: materialTransfer })
+
+    } catch (error) {
+        console.error(error)
+        res.status(500).json({ msg: "Internal Server Error" })
+    }
+}
+
+
+txnCtrl.deleteMaterialTransfer = async(req,res)=>{
+    try {
+        const { id } = req.params;
+        if (!isValidObjectId(id)) { return res.status(400).json({ msg: "Invalid Id" }) }
+
+        const materialTransfer = await MaterialTransfer.findByIdAndDelete(id)
+    
+        if (!materialTransfer) {
+            return res.status(404).json({ msg: "Not Found" })
+        }
+
+        res.status(200).json({ msg: 'success'})
+    } catch (error) {
+        console.error(error)
+        res.status(500).json({ msg: "Internal Server Error" })
+    }
+}
+
+txnCtrl.getManyMaterialTransfer = async(req,res)=>{
+    try {
+        //search query;
+        const searchQuery = req.query.search;
+
+        // Paginators
+        const page = parseInt(req.query.page) || 1;
+        const entries = parseInt(req.query.entries) || 10;
+
+        let pipeline = [
+            {
+                $lookup: {
+                    from: 'materials',
+                    localField: 'materials.material',
+                    foreignField: '_id',
+                    as: 'materialDetails'
+                }
+            },
+            {
+                $unwind: '$materialDetails'
+            }
+        ];
+
+        if (searchQuery) {
+            pipeline.push({
+                $match: {
+                    'materialDetails.name': { $regex: new RegExp(searchQuery, "i") }
+                }
+            });
+        }
+
+        pipeline.push({
+            $lookup: {
+                from: 'parties',
+                localField: 'entryBy',
+                foreignField: '_id',
+                as: 'entryByDetails'
+            }
+        });
+
+        pipeline.push({
+            $lookup: {
+                from: 'parties',
+                localField: 'party',
+                foreignField: '_id',
+                as: 'partyDetails'
+            }
+        });
+
+        pipeline.push({
+            $lookup: {
+                from: 'projects',
+                localField: 'project',
+                foreignField: '_id',
+                as: 'projectDetails'
+            }
+        });
+
+        pipeline.push(
+            { $unwind: '$entryByDetails' },
+            { $unwind: '$partyDetails' },
+            { $unwind: '$projectDetails' }
+        );
+
+        pipeline.push(
+            { $sort: { createdAt: -1 } },
+            { $skip: (page - 1) * entries },
+            { $limit: entries }
+        );
+
+        const materialTransfers = await MaterialTransfer.aggregate(pipeline).exec();
+        
+        res.status(200).json({ msg: 'success', result : materialTransfers})
+    } catch (error) {
+        console.error(error)
+        res.status(500).json({ msg: "Internal Server Error" })
+    }
+}
+
 
 module.exports = { txnCtrl }
