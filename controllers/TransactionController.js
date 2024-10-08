@@ -2,6 +2,7 @@ const { isValidObjectId } = require("mongoose");
 const { PaymentIn } = require("../models/PaymentIn");
 const { Project } = require("../models/Project");
 const { PaymentOut } = require("../models/PaymentOut");
+const { Invoice } = require("../models/Invoice");
 
 const txnCtrl = {}
 
@@ -304,6 +305,157 @@ txnCtrl.getManyPaymentOut = async (req, res) => {
             .limit(entries)
 
         res.status(200).json({ msg: 'success', result: paymentOuts })
+    } catch (error) {
+        console.error(error)
+        res.status(500).json({ msg: "Internal Server Error" })
+    }
+}
+
+
+// SALES INVOICE CRUD
+
+txnCtrl.createInvoice = async (req, res) => {
+    try {
+        const {
+            date, party, prefix, number, dueDate, note,
+            items, deduction, amount, files, entryBy, project
+        } = req.body
+
+        if (!(project && isValidObjectId(project))) {
+            return res.status(400).json({ msg: 'Invalid Data' })
+        }
+
+        const existingProject = await Project.findById(project);
+        if (!existingProject) {
+            return res.status(400).json({ msg: 'Invalid Project' })
+        }
+
+        const createObj = {
+            date, party, prefix, number, dueDate, note,
+            items, deduction, amount, files, entryBy, project
+        }
+
+        const invoice = await Invoice.create(createObj);
+
+        if (!invoice) {
+            return res.status(500).json({ msg: 'Unable to create' })
+        }
+
+        res.status(200).json({ msg: 'success', result: invoice })
+    } catch (error) {
+        console.error(error)
+        res.status(500).json({ msg: "Internal Server Error" })
+
+    }
+}
+
+
+txnCtrl.updateInvoice = async (req, res) => {
+    try {
+        const { id } = req.params;
+
+        const updateObj = {}
+        for (const key of Object.keys(req.body)) {
+            const value = req.body[key];
+
+            if (typeof value === 'string' && value?.trim()) {
+                updateObj[key] = value?.trim()
+            }
+            else if (value !== undefined && value !== null) {
+                updateObj[key] = value
+            }
+        }
+
+        const invoice = await Invoice.findByIdAndUpdate(id, {
+            $set: updateObj
+        }, { new: true })
+
+        if (!invoice) {
+            return res.status(500).json({ msg: 'Unable to update' })
+        }
+
+        res.status(200).json({ msg: 'success', result: invoice })
+
+    } catch (error) {
+        console.error(error)
+        res.status(500).json({ msg: "Internal Server Error" })
+    }
+}
+
+
+txnCtrl.getInvoice = async (req, res) => {
+    try {
+        const { id } = req.params;
+        if (!isValidObjectId(id)) { return res.status(400).json({ msg: "Invalid Id" }) }
+
+        const invoice = await Invoice.findById(id)
+            .populate('party', '_id name')
+            .populate('items')
+            .populate('deduction')
+            .populate('entryBy', '_id name')
+            .populate('project', '_id site')
+
+        if (!invoice) {
+            return res.status(404).json({ msg: "Not Found" })
+        }
+
+        res.status(200).json({ msg: 'success', result: invoice })
+
+    } catch (error) {
+        console.error(error)
+        res.status(500).json({ msg: "Internal Server Error" })
+    }
+}
+
+txnCtrl.deleteInvoice = async (req, res) => {
+    try {
+        const { id } = req.params;
+        if (!isValidObjectId(id)) { return res.status(400).json({ msg: "Invalid Id" }) }
+
+        const invoice = await Invoice.findByIdAndDelete(id)
+           
+        if (!invoice) {
+            return res.status(404).json({ msg: "Not Found" })
+        }
+
+        res.status(200).json({ msg: 'success' })
+
+    } catch (error) {
+        console.error(error)
+        res.status(500).json({ msg: "Internal Server Error" })
+    }
+}
+
+txnCtrl.getManyInvoice = async (req, res) => {
+    try {
+        const {startDate, endDate }  = req.query;
+
+        // Paginators
+        const page = parseInt(req.query.page) || 1;
+        const entries = parseInt(req.query.entries) || 10;
+        const filters = {}
+
+        if (startDate && endDate) {
+            filters.date = {
+                $gte: startDate,
+                $lte: endDate
+            }
+        }
+
+        for(const key of ['party', 'entryBy']){
+            const value = req.query[key];
+
+            if(isValidObjectId(value)){
+                filters[key] = value
+            }
+        }
+
+        const invoices = await Invoice.find(filters)
+            .sort({ createdAt: -1 })
+            .skip((page - 1) * entries)
+            .limit(entries)
+
+        res.status(200).json({ msg: 'success', result: invoices })
     } catch (error) {
         console.error(error)
         res.status(500).json({ msg: "Internal Server Error" })

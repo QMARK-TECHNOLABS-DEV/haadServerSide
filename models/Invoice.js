@@ -3,10 +3,10 @@ const Schema = mongoose.Schema;
 
 const InvoiceSchema = new Schema({
    
+    date: { type: Date },
     party: { type: Schema.Types.ObjectId, ref: 'Party' },
-    invoicePrefix:{type: String},
-    invoiceNumber:{type:Number},
-    invoiceDate: { type: Date },
+    prefix:{type: String},
+    number:{type:Number},
     dueDate:{type:Date},
     note:{type: String},
     items:[{ type: Schema.Types.ObjectId, ref: 'Item'}],
@@ -17,6 +17,9 @@ const InvoiceSchema = new Schema({
         location: { type: String },
         name: { type: String },
     }],
+
+    entryBy: { type: Schema.Types.ObjectId, ref: 'Party' },
+    project: { type: Schema.Types.ObjectId, ref: 'Project' },
 
     isApproved: { type: Boolean, default: false },
 
