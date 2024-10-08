@@ -6,6 +6,7 @@ const jwt = require("jsonwebtoken");
 const { generateAccessToken, generateRefreshToken } = require("../middlewares/tokenMiddlewares");
 const { Party } = require("../models/Party");
 const { Company } = require("../models/Company");
+const { isValidObjectId } = require("mongoose");
 
 const authCtrl = {}
 // Signup with Phone number and OTP => set password => direct login
@@ -154,13 +155,17 @@ authCtrl.setPassword = async (req, res) => {
     try {
         const { userId, password } = req.body;
 
-        const existingUser = await User.findbyId(userId);
+        if(!isValidObjectId(userId)){
+            return res.status(400).json({msg:'Invalid Id'})
+        }
+
+        const existingUser = await User.findById(userId);
         if (!existingUser) {
             return res.status(404).json({ msg: "User not found" })
         }
 
         if (!password?.trim()) {
-            return res.status(400).json({ msg: "Invalid input" })
+            return res.status(400).json({ msg: "Invalid data" })
         }
 
         const salt = await bcrypt.genSalt(10);
@@ -171,7 +176,7 @@ authCtrl.setPassword = async (req, res) => {
         }, { new: true })
 
         if (!updatedUser) {
-            return res.status(404).json({ msg: 'Failed to change password' })
+            return res.status(404).json({ msg: 'Failed to set password' })
         }
 
         res.status(200).json({ msg: 'success' })
