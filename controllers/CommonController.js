@@ -8,8 +8,8 @@ commonCtrl.UploadFile = async (req, res) => {
         const { fileType } = req.query;
 
         let path = process.env.UPLOAD_FOLDER_PATH
-        
-        if (fileType) {
+
+        if (fileType?.trim()) {
             path = fileType
         }
 
