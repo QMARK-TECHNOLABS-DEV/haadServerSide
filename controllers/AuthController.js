@@ -155,8 +155,8 @@ authCtrl.setPassword = async (req, res) => {
     try {
         const { userId, password } = req.body;
 
-        if(!isValidObjectId(userId)){
-            return res.status(400).json({msg:'Invalid Id'})
+        if (!isValidObjectId(userId)) {
+            return res.status(400).json({ msg: 'Invalid Id' })
         }
 
         const existingUser = await User.findById(userId);
@@ -266,7 +266,7 @@ authCtrl.createSuperAdmin = async (req, res) => {
     try {
         const { phone, name, companyName } = req.body;
 
-        const existingUser = await User.findOne({ phone }).lean();
+        const existingUser = await User.findOne({ phone });
         if (existingUser) return res.status(409).json({
             msg: "User with the phone number already exists"
         })
@@ -283,11 +283,16 @@ authCtrl.createSuperAdmin = async (req, res) => {
             name, phone, type: 'staff'
         })
 
-        await Company.create({
+        const company = await Company.create({
             user: user?._id,
             name: companyName,
             phone: phone,
         })
+
+        if (company) {
+            user.company = company?._id
+            await user.save()
+        }
 
         res.status(200).json({ msg: 'success', userId: user?._id })
     } catch (error) {
