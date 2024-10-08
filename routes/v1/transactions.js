@@ -52,4 +52,10 @@ txnRouter.get('/debit-notes', txnCtrl.getManyDebitNote)
 txnRouter.get('/debit-notes/:id', txnCtrl.getDebitNote)
 txnRouter.delete('/debit-notes/:id', txnCtrl.deleteDebitNote)
 
+txnRouter.post('/i-received', txnCtrl.createIReceived)
+txnRouter.put('/i-received/:id', txnCtrl.updateIReceived)
+txnRouter.get('/i-received', txnCtrl.getManyIReceived)
+txnRouter.get('/i-received/:id', txnCtrl.getIReceived)
+txnRouter.delete('/i-received/:id', txnCtrl.deleteIReceived)
+
 module.exports = {txnRouter}

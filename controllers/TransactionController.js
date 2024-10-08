@@ -8,6 +8,8 @@ const { MaterialReturn } = require("../models/MaterialReturn");
 const { MaterialTransfer } = require("../models/MaterialTransfer");
 const { PartyToParty } = require("../models/PartyToParty");
 const { DebitNote } = require("../models/DebitNote");
+const { IPaid } = require("../models/IPaid");
+const { IReceived } = require("../models/IReceived");
 
 const txnCtrl = {}
 
@@ -135,7 +137,7 @@ txnCtrl.getManyPaymentIn = async (req, res) => {
         // Paginators
         const page = parseInt(req.query.page) || 1;
         const entries = parseInt(req.query.entries) || 10;
-        const filters = {project}
+        const filters = { project }
 
         if (startDate && endDate) {
             filters.date = {
@@ -293,7 +295,7 @@ txnCtrl.getManyPaymentOut = async (req, res) => {
         // Paginators
         const page = parseInt(req.query.page) || 1;
         const entries = parseInt(req.query.entries) || 10;
-        const filters = {project}
+        const filters = { project }
 
         if (startDate && endDate) {
             filters.date = {
@@ -453,7 +455,7 @@ txnCtrl.getManyInvoice = async (req, res) => {
         // Paginators
         const page = parseInt(req.query.page) || 1;
         const entries = parseInt(req.query.entries) || 10;
-        const filters = {project}
+        const filters = { project }
 
         if (startDate && endDate) {
             filters.date = {
@@ -614,7 +616,7 @@ txnCtrl.getManyOtherExpense = async (req, res) => {
         // Paginators
         const page = parseInt(req.query.page) || 1;
         const entries = parseInt(req.query.entries) || 10;
-        const filters = { project}
+        const filters = { project }
 
         if (startDate && endDate) {
             filters.date = {
@@ -1370,5 +1372,152 @@ txnCtrl.getManyDebitNote = async (req, res) => {
         res.status(500).json({ msg: "Internal Server Error" })
     }
 }
+
+
+// I Received CRUD
+
+txnCtrl.createIReceived = async (req, res) => {
+    try {
+        const {
+            date, party, amount, description, costCode,
+            category, files, entryBy, project
+        } = req.body;
+
+        if (!(isValidObjectId(party) && isValidObjectId(entryBy) && isValidObjectId(project))) {
+            return res.status(400).json({ msg: 'Invalid id' })
+        }
+
+        const createObj = {
+            date, party, amount, description, costCode,
+            category, files, entryBy, project
+        }
+
+        const result = await IReceived.create(createObj)
+
+        if (!result) {
+            return res.status(500).json({ msg: 'Unable to create' })
+        }
+
+        res.status(200).json({ msg: 'success', result })
+    } catch (error) {
+        console.error(error)
+        res.status(500).json({ msg: "Internal Server Error" })
+    }
+}
+
+
+txnCtrl.updateIReceived = async (req, res) => {
+    try {
+        const { id } = req.params;
+
+        const updateObj = {}
+        for (const key of Object.keys(req.body)) {
+            const value = req.body[key];
+
+            if (typeof value === 'string' && value?.trim()) {
+                updateObj[key] = value?.trim()
+            }
+            else if (value !== undefined && value !== null) {
+                updateObj[key] = value
+            }
+        }
+
+        const iReceived = await IReceived.findByIdAndUpdate(id, {
+            $set: updateObj
+        }, { new: true })
+
+        if (!iReceived) {
+            return res.status(500).json({ msg: 'Unable to update' })
+        }
+
+        res.status(200).json({ msg: 'success', result: iReceived })
+
+    } catch (error) {
+        console.error(error)
+        res.status(500).json({ msg: "Internal Server Error" })
+    }
+}
+
+txnCtrl.getIReceived = async (req, res) => {
+    try {
+        const { id } = req.params;
+        if (!isValidObjectId(id)) { return res.status(400).json({ msg: "Invalid Id" }) }
+
+        const iReceived = await IReceived.findById(id)
+            .populate('party', '_id name')
+            .populate('entryBy', '_id name')
+            .populate('project', '_id site')
+
+        if (!iReceived) {
+            return res.status(404).json({ msg: "Not Found" })
+        }
+
+        res.status(200).json({ msg: 'success', result: iReceived })
+
+    } catch (error) {
+        console.error(error)
+        res.status(500).json({ msg: "Internal Server Error" })
+    }
+}
+
+txnCtrl.deleteIReceived = async (req, res) => {
+    try {
+        const { id } = req.params;
+        if (!isValidObjectId(id)) { return res.status(400).json({ msg: "Invalid Id" }) }
+
+        const iReceived = await IReceived.findByIdAndDelete(id)
+        
+        if (!iReceived) {
+            return res.status(404).json({ msg: "Not Found" })
+        }
+
+        res.status(200).json({ msg: 'success' })
+
+    } catch (error) {
+        console.error(error)
+        res.status(500).json({ msg: "Internal Server Error" })
+    }
+}
+
+txnCtrl.getManyIReceived = async (req, res) => {
+    try {
+        const { startDate, endDate, project } = req.query;
+
+        if (!isValidObjectId(project)) {
+            return res.status(400).json({ msg: 'Invalid id' })
+        }
+
+        // Paginators
+        const page = parseInt(req.query.page) || 1;
+        const entries = parseInt(req.query.entries) || 10;
+        const filters = { project }
+
+        if (startDate && endDate) {
+            filters.date = {
+                $gte: startDate,
+                $lte: endDate
+            }
+        }
+
+        for (const key of ['entryBy', 'party']) {
+            const value = req.query[key];
+
+            if (isValidObjectId(value)) {
+                filters[key] = value
+            }
+        }
+
+        const iReceiveds = await IReceived.find(filters)
+            .sort({ createdAt: -1 })
+            .skip((page - 1) * entries)
+            .limit(entries)
+
+        res.status(200).json({ msg: 'success', result: iReceiveds })
+    } catch (error) {
+        console.error(error)
+        res.status(500).json({ msg: "Internal Server Error" })
+    }
+}
+
 
 module.exports = { txnCtrl }
