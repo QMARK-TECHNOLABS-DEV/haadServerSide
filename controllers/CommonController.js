@@ -5,12 +5,12 @@ const commonCtrl = {};
 commonCtrl.UploadFile = async (req, res) => {
     try {
         const file = req.file;
-        const { fileType } = req.query;
+        const { filePath } = req.query;
 
         let path = process.env.UPLOAD_FOLDER_PATH
 
-        if (fileType?.trim()) {
-            path = fileType
+        if (filePath?.trim()) {
+            path = filePath
         }
 
         const { publicUrl, fileName } = await firebaseController.uploadFileToFirebase(file, path)
