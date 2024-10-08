@@ -7,6 +7,7 @@ const { OtherExpense } = require("../models/OtherExpense");
 const { MaterialReturn } = require("../models/MaterialReturn");
 const { MaterialTransfer } = require("../models/MaterialTransfer");
 const { PartyToParty } = require("../models/PartyToParty");
+const { DebitNote } = require("../models/DebitNote");
 
 const txnCtrl = {}
 
@@ -1136,7 +1137,7 @@ txnCtrl.deletePartyToParty = async (req, res) => {
 
 txnCtrl.getManyPartyToParty = async (req, res) => {
     try {
-        const { startDate, endDate} = req.query;
+        const { startDate, endDate } = req.query;
 
         // Paginators
         const page = parseInt(req.query.page) || 1;
@@ -1164,6 +1165,45 @@ txnCtrl.getManyPartyToParty = async (req, res) => {
             .limit(entries)
 
         res.status(200).json({ msg: 'success', result: partyToPartys })
+    } catch (error) {
+        console.error(error)
+        res.status(500).json({ msg: "Internal Server Error" })
+    }
+}
+
+
+// DEBIT NOTE
+
+txnCtrl.createDebitNote = async (req, res) => {
+    try {
+        const { date, party, subtotal, gst, amount,
+            note, refNum, files } = req.body;
+
+        let { items } = req.body;
+
+        if (!isValidObjectId(party)) {
+            return res.status(400).json({ msg: 'Invalid id' })
+        }
+
+        const createObj = {
+            date, party, subtotal, gst, amount,
+            note, refNum, files, items
+        }
+
+
+        if (Array.isArray(items) && items?.length) {
+            items = items.filter(item => isValidObjectId(item));
+            
+            createObj.items = items;
+        }
+        
+        const result = await DebitNote.create(createObj);
+
+        if (!result) {
+            return res.status(500).json({ msg: 'Unable to create' })
+        }
+
+        res.status(200).json({ msg: 'success', result })
     } catch (error) {
         console.error(error)
         res.status(500).json({ msg: "Internal Server Error" })
