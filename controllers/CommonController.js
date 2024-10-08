@@ -7,9 +7,11 @@ commonCtrl.UploadFile = async (req, res) => {
         const file = req.file;
         const { fileType } = req.query;
 
-        const path = fileType === 'blog'
-            ? process.env.BLOG_FOLDER_PATH
-            : process.env.UPLOAD_FOLDER_PATH
+        let path = process.env.UPLOAD_FOLDER_PATH
+        
+        if (fileType) {
+            path = fileType
+        }
 
         const { publicUrl, fileName } = await firebaseController.uploadFileToFirebase(file, path)
 
@@ -30,19 +32,19 @@ commonCtrl.UploadFile = async (req, res) => {
     }
 }
 
-commonCtrl.deleteFile = async(req,res)=>{
+commonCtrl.deleteFile = async (req, res) => {
     try {
-        const {filename} = req.body;
+        const { filename } = req.body;
 
-        if(!filename?.trim()){
-            return res.status(400).json({msg:'Invalid filename'})
+        if (!filename?.trim()) {
+            return res.status(400).json({ msg: 'Invalid filename' })
         }
 
         await firebaseController.deleteFileFromFirebase(filename)
 
         res.status(200).json({ msg: 'success' })
     } catch (error) {
-         console.log(error)
+        console.log(error)
         res.status(500).json({ msg: "Internal Server Error" })
     }
 }
