@@ -58,4 +58,16 @@ txnRouter.get('/i-received', txnCtrl.getManyIReceived)
 txnRouter.get('/i-received/:id', txnCtrl.getIReceived)
 txnRouter.delete('/i-received/:id', txnCtrl.deleteIReceived)
 
+txnRouter.post('/party-payment', txnCtrl.createPartyPayment)
+txnRouter.put('/party-payment/:id', txnCtrl.updatePartyPayment)
+txnRouter.get('/party-payment', txnCtrl.getManyPartyPayment)
+txnRouter.get('/party-payment/:id', txnCtrl.getPartyPayment)
+txnRouter.delete('/party-payment/:id', txnCtrl.deletePartyPayment)
+
+txnRouter.post('/site-expense', txnCtrl.createSiteExpense)
+txnRouter.put('/site-expense/:id', txnCtrl.updateSiteExpense)
+txnRouter.get('/site-expense', txnCtrl.getManySiteExpense)
+txnRouter.get('/site-expense/:id', txnCtrl.getSiteExpense)
+txnRouter.delete('/site-expense/:id', txnCtrl.deleteSiteExpense)
+
 module.exports = {txnRouter}

@@ -8,8 +8,9 @@ const { MaterialReturn } = require("../models/MaterialReturn");
 const { MaterialTransfer } = require("../models/MaterialTransfer");
 const { PartyToParty } = require("../models/PartyToParty");
 const { DebitNote } = require("../models/DebitNote");
-const { IPaid } = require("../models/IPaid");
+const { IPaid, SiteExpense } = require("../models/SiteExpense");
 const { IReceived } = require("../models/IReceived");
+const { PartyPayment } = require("../models/PartyPayment");
 
 const txnCtrl = {}
 
@@ -1519,5 +1520,296 @@ txnCtrl.getManyIReceived = async (req, res) => {
     }
 }
 
+
+// PARTY PAYMENT (I PAID)
+
+txnCtrl.createPartyPayment = async (req, res) => {
+    try {
+        const {
+            date, party, amount, description, costCode,
+            category, files, entryBy, project
+        } = req.body;
+
+        if (!(isValidObjectId(party) && isValidObjectId(entryBy) && isValidObjectId(project))) {
+            return res.status(400).json({ msg: 'Invalid id' })
+        }
+
+        const createObj = {
+            date, party, amount, description, costCode,
+            category, files, entryBy, project
+        }
+
+        const result = await PartyPayment.create(createObj)
+
+        if (!result) {
+            return res.status(500).json({ msg: 'Unable to create' })
+        }
+
+        res.status(200).json({ msg: 'success', result })
+    } catch (error) {
+        console.error(error)
+        res.status(500).json({ msg: "Internal Server Error" })
+    }
+}
+
+
+txnCtrl.updatePartyPayment = async (req, res) => {
+    try {
+        const { id } = req.params;
+
+        const updateObj = {}
+        for (const key of Object.keys(req.body)) {
+            const value = req.body[key];
+
+            if (typeof value === 'string' && value?.trim()) {
+                updateObj[key] = value?.trim()
+            }
+            else if (value !== undefined && value !== null) {
+                updateObj[key] = value
+            }
+        }
+
+        const result = await PartyPayment.findByIdAndUpdate(id, {
+            $set: updateObj
+        }, { new: true })
+
+        if (!result) {
+            return res.status(500).json({ msg: 'Unable to update' })
+        }
+
+        res.status(200).json({ msg: 'success', result})
+
+    } catch (error) {
+        console.error(error)
+        res.status(500).json({ msg: "Internal Server Error" })
+    }
+}
+
+txnCtrl.getPartyPayment = async (req, res) => {
+    try {
+        const { id } = req.params;
+        if (!isValidObjectId(id)) { return res.status(400).json({ msg: "Invalid Id" }) }
+
+        const result = await PartyPayment.findById(id)
+            .populate('party', '_id name')
+            .populate('entryBy', '_id name')
+            .populate('project', '_id site')
+
+        if (!result) {
+            return res.status(404).json({ msg: "Not Found" })
+        }
+
+        res.status(200).json({ msg: 'success', result})
+
+    } catch (error) {
+        console.error(error)
+        res.status(500).json({ msg: "Internal Server Error" })
+    }
+}
+
+txnCtrl.deletePartyPayment = async (req, res) => {
+    try {
+        const { id } = req.params;
+        if (!isValidObjectId(id)) { return res.status(400).json({ msg: "Invalid Id" }) }
+
+        const result = await PartyPayment.findByIdAndDelete(id)
+        
+        if (!result) {
+            return res.status(404).json({ msg: "Not Found" })
+        }
+
+        res.status(200).json({ msg: 'success' })
+
+    } catch (error) {
+        console.error(error)
+        res.status(500).json({ msg: "Internal Server Error" })
+    }
+}
+
+txnCtrl.getManyPartyPayment = async (req, res) => {
+    try {
+        const { startDate, endDate, project } = req.query;
+
+        if (!isValidObjectId(project)) {
+            return res.status(400).json({ msg: 'Invalid id' })
+        }
+
+        // Paginators
+        const page = parseInt(req.query.page) || 1;
+        const entries = parseInt(req.query.entries) || 10;
+        const filters = { project }
+
+        if (startDate && endDate) {
+            filters.date = {
+                $gte: startDate,
+                $lte: endDate
+            }
+        }
+
+        for (const key of ['entryBy', 'party']) {
+            const value = req.query[key];
+
+            if (isValidObjectId(value)) {
+                filters[key] = value
+            }
+        }
+
+        const result = await PartyPayment.find(filters)
+            .sort({ createdAt: -1 })
+            .skip((page - 1) * entries)
+            .limit(entries)
+
+        res.status(200).json({ msg: 'success', result })
+    } catch (error) {
+        console.error(error)
+        res.status(500).json({ msg: "Internal Server Error" })
+    }
+}
+
+
+// SITE EXPENSE (I PAID)
+
+txnCtrl.createSiteExpense = async (req, res) => {
+    try {
+        const {
+            date, party, amount, description, costCode,
+            category, files, entryBy, project
+        } = req.body;
+
+        if (!(isValidObjectId(party) && isValidObjectId(entryBy) && isValidObjectId(project))) {
+            return res.status(400).json({ msg: 'Invalid id' })
+        }
+
+        const createObj = {
+            date, party, amount, description, costCode,
+            category, files, entryBy, project
+        }
+
+        const result = await SiteExpense.create(createObj)
+
+        if (!result) {
+            return res.status(500).json({ msg: 'Unable to create' })
+        }
+
+        res.status(200).json({ msg: 'success', result })
+    } catch (error) {
+        console.error(error)
+        res.status(500).json({ msg: "Internal Server Error" })
+    }
+}
+
+
+txnCtrl.updateSiteExpense = async (req, res) => {
+    try {
+        const { id } = req.params;
+
+        const updateObj = {}
+        for (const key of Object.keys(req.body)) {
+            const value = req.body[key];
+
+            if (typeof value === 'string' && value?.trim()) {
+                updateObj[key] = value?.trim()
+            }
+            else if (value !== undefined && value !== null) {
+                updateObj[key] = value
+            }
+        }
+
+        const result = await SiteExpense.findByIdAndUpdate(id, {
+            $set: updateObj
+        }, { new: true })
+
+        if (!result) {
+            return res.status(500).json({ msg: 'Unable to update' })
+        }
+
+        res.status(200).json({ msg: 'success', result})
+
+    } catch (error) {
+        console.error(error)
+        res.status(500).json({ msg: "Internal Server Error" })
+    }
+}
+
+txnCtrl.getSiteExpense = async (req, res) => {
+    try {
+        const { id } = req.params;
+        if (!isValidObjectId(id)) { return res.status(400).json({ msg: "Invalid Id" }) }
+
+        const result = await SiteExpense.findById(id)
+            .populate('party', '_id name')
+            .populate('entryBy', '_id name')
+            .populate('project', '_id site')
+
+        if (!result) {
+            return res.status(404).json({ msg: "Not Found" })
+        }
+
+        res.status(200).json({ msg: 'success', result})
+
+    } catch (error) {
+        console.error(error)
+        res.status(500).json({ msg: "Internal Server Error" })
+    }
+}
+
+txnCtrl.deleteSiteExpense = async (req, res) => {
+    try {
+        const { id } = req.params;
+        if (!isValidObjectId(id)) { return res.status(400).json({ msg: "Invalid Id" }) }
+
+        const result = await SiteExpense.findByIdAndDelete(id)
+        
+        if (!result) {
+            return res.status(404).json({ msg: "Not Found" })
+        }
+
+        res.status(200).json({ msg: 'success' })
+
+    } catch (error) {
+        console.error(error)
+        res.status(500).json({ msg: "Internal Server Error" })
+    }
+}
+
+txnCtrl.getManySiteExpense = async (req, res) => {
+    try {
+        const { startDate, endDate, project } = req.query;
+
+        if (!isValidObjectId(project)) {
+            return res.status(400).json({ msg: 'Invalid id' })
+        }
+
+        // Paginators
+        const page = parseInt(req.query.page) || 1;
+        const entries = parseInt(req.query.entries) || 10;
+        const filters = { project }
+
+        if (startDate && endDate) {
+            filters.date = {
+                $gte: startDate,
+                $lte: endDate
+            }
+        }
+
+        for (const key of ['entryBy', 'party']) {
+            const value = req.query[key];
+
+            if (isValidObjectId(value)) {
+                filters[key] = value
+            }
+        }
+
+        const result = await SiteExpense.find(filters)
+            .sort({ createdAt: -1 })
+            .skip((page - 1) * entries)
+            .limit(entries)
+
+        res.status(200).json({ msg: 'success', result })
+    } catch (error) {
+        console.error(error)
+        res.status(500).json({ msg: "Internal Server Error" })
+    }
+}
 
 module.exports = { txnCtrl }
