@@ -16,6 +16,9 @@ const IPaidSchema = new Schema({
         name: { type: String },
     }],
 
+    entryBy: { type: Schema.Types.ObjectId, ref: 'Party' },
+    project: { type: Schema.Types.ObjectId, ref: 'Project' },
+
 }, { timestamps: true });
 
 const IPaid = mongoose.model('IPaid', IPaidSchema);

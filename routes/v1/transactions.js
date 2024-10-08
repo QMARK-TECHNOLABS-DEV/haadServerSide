@@ -15,4 +15,17 @@ txnRouter.get('/payment-out', txnCtrl.getManyPaymentOut)
 txnRouter.get('/payment-out/:id', txnCtrl.getAPaymentOut)
 txnRouter.delete('/payment-out/:id', txnCtrl.deleteAPaymentOut)
 
+
+txnRouter.post('/invoice', txnCtrl.createInvoice)
+txnRouter.put('/invoice/:id', txnCtrl.updateInvoice)
+txnRouter.get('/invoice', txnCtrl.getManyInvoice)
+txnRouter.get('/invoice/:id', txnCtrl.getInvoice)
+txnRouter.delete('/invoice/:id', txnCtrl.deleteInvoice)
+
+txnRouter.post('/other-expenses', txnCtrl.createOtherExpense)
+txnRouter.put('/other-expenses/:id', txnCtrl.updateOtherExpense)
+txnRouter.get('/other-expenses', txnCtrl.getManyOtherExpense)
+txnRouter.get('/other-expenses/:id', txnCtrl.getOtherExpense)
+txnRouter.delete('/other-expenses/:id', txnCtrl.deleteOtherExpense)
+
 module.exports = {txnRouter}
