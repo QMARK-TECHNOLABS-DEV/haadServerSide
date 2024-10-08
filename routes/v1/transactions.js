@@ -40,4 +40,10 @@ txnRouter.get('/material-transfers', txnCtrl.getManyMaterialTransfer)
 txnRouter.get('/material-transfers/:id', txnCtrl.getMaterialTransfer)
 txnRouter.delete('/material-transfers/:id', txnCtrl.deleteMaterialTransfer)
 
+txnRouter.post('/party-to-party', txnCtrl.createPartyToParty)
+txnRouter.put('/party-to-party/:id', txnCtrl.updatePartyToParty)
+txnRouter.get('/party-to-party', txnCtrl.getManyPartyToParty)
+txnRouter.get('/party-to-party/:id', txnCtrl.getPartyToParty)
+txnRouter.delete('/party-to-party/:id', txnCtrl.deletePartyToParty)
+
 module.exports = {txnRouter}

@@ -3,8 +3,8 @@ const Schema = mongoose.Schema;
 
 const PartyToPartySchema = new Schema({
     date: { type: Date },
-    fromParty: { type: Schema.Types.ObjectId, ref: 'Party' },
-    toParty: { type: Schema.Types.ObjectId, ref: 'Party' },
+    from: { type: Schema.Types.ObjectId, ref: 'Party' },
+    to: { type: Schema.Types.ObjectId, ref: 'Party' },
 
     amount: { type: Number },
     description: { type: String },

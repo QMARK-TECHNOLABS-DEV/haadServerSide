@@ -6,6 +6,7 @@ const { Invoice } = require("../models/Invoice");
 const { OtherExpense } = require("../models/OtherExpense");
 const { MaterialReturn } = require("../models/MaterialReturn");
 const { MaterialTransfer } = require("../models/MaterialTransfer");
+const { PartyToParty } = require("../models/PartyToParty");
 
 const txnCtrl = {}
 
@@ -666,7 +667,7 @@ txnCtrl.createMaterialReturn = async (req, res) => {
 }
 
 
-txnCtrl.updateMaterialReturn = async(req, res)=>{
+txnCtrl.updateMaterialReturn = async (req, res) => {
     try {
         const { id } = req.params;
 
@@ -702,7 +703,7 @@ txnCtrl.updateMaterialReturn = async(req, res)=>{
 }
 
 
-txnCtrl.getMaterialReturn = async(req,res)=>{
+txnCtrl.getMaterialReturn = async (req, res) => {
     try {
         const { id } = req.params;
         if (!isValidObjectId(id)) { return res.status(400).json({ msg: "Invalid Id" }) }
@@ -725,7 +726,7 @@ txnCtrl.getMaterialReturn = async(req,res)=>{
 }
 
 
-txnCtrl.deleteMaterialReturn = async(req,res)=>{
+txnCtrl.deleteMaterialReturn = async (req, res) => {
     try {
         const { id } = req.params;
         if (!isValidObjectId(id)) { return res.status(400).json({ msg: "Invalid Id" }) }
@@ -736,7 +737,7 @@ txnCtrl.deleteMaterialReturn = async(req,res)=>{
             return res.status(404).json({ msg: "Not Found" })
         }
 
-        res.status(200).json({ msg: 'success'})
+        res.status(200).json({ msg: 'success' })
     } catch (error) {
         console.error(error)
         res.status(500).json({ msg: "Internal Server Error" })
@@ -744,7 +745,7 @@ txnCtrl.deleteMaterialReturn = async(req,res)=>{
 }
 
 
-txnCtrl.getManyMaterialReturn = async(req,res)=>{
+txnCtrl.getManyMaterialReturn = async (req, res) => {
     try {
         //search query;
         const searchQuery = req.query.search;
@@ -815,8 +816,8 @@ txnCtrl.getManyMaterialReturn = async(req,res)=>{
         );
 
         const materialReturns = await MaterialReturn.aggregate(pipeline).exec();
-        
-        res.status(200).json({ msg: 'success', result : materialReturns})
+
+        res.status(200).json({ msg: 'success', result: materialReturns })
     } catch (error) {
         console.error(error)
         res.status(500).json({ msg: "Internal Server Error" })
@@ -865,7 +866,7 @@ txnCtrl.createMaterialTransfer = async (req, res) => {
 }
 
 
-txnCtrl.updateMaterialTransfer = async(req, res)=>{
+txnCtrl.updateMaterialTransfer = async (req, res) => {
     try {
         const { id } = req.params;
 
@@ -900,7 +901,7 @@ txnCtrl.updateMaterialTransfer = async(req, res)=>{
     }
 }
 
-txnCtrl.getMaterialTransfer = async(req,res)=>{
+txnCtrl.getMaterialTransfer = async (req, res) => {
     try {
         const { id } = req.params;
         if (!isValidObjectId(id)) { return res.status(400).json({ msg: "Invalid Id" }) }
@@ -923,25 +924,25 @@ txnCtrl.getMaterialTransfer = async(req,res)=>{
 }
 
 
-txnCtrl.deleteMaterialTransfer = async(req,res)=>{
+txnCtrl.deleteMaterialTransfer = async (req, res) => {
     try {
         const { id } = req.params;
         if (!isValidObjectId(id)) { return res.status(400).json({ msg: "Invalid Id" }) }
 
         const materialTransfer = await MaterialTransfer.findByIdAndDelete(id)
-    
+
         if (!materialTransfer) {
             return res.status(404).json({ msg: "Not Found" })
         }
 
-        res.status(200).json({ msg: 'success'})
+        res.status(200).json({ msg: 'success' })
     } catch (error) {
         console.error(error)
         res.status(500).json({ msg: "Internal Server Error" })
     }
 }
 
-txnCtrl.getManyMaterialTransfer = async(req,res)=>{
+txnCtrl.getManyMaterialTransfer = async (req, res) => {
     try {
         //search query;
         const searchQuery = req.query.search;
@@ -1012,13 +1013,161 @@ txnCtrl.getManyMaterialTransfer = async(req,res)=>{
         );
 
         const materialTransfers = await MaterialTransfer.aggregate(pipeline).exec();
-        
-        res.status(200).json({ msg: 'success', result : materialTransfers})
+
+        res.status(200).json({ msg: 'success', result: materialTransfers })
     } catch (error) {
         console.error(error)
         res.status(500).json({ msg: "Internal Server Error" })
     }
 }
 
+// PARTY TO PARTY CRUD
+
+txnCtrl.createPartyToParty = async (req, res) => {
+    try {
+        const { date, from, to, amount, description,
+            costCode, category, files, entryBy, project
+        } = req.body;
+
+        if (!(isValidObjectId(project) && isValidObjectId(from) && isValidObjectId(to))) {
+            return res.status(400).json({ msg: 'Invalid Data' })
+        }
+
+        const existingProject = await Project.findById(project);
+        if (!existingProject) {
+            return res.status(400).json({ msg: 'Invalid Project' })
+        }
+
+        const createObj = {
+            date, from, to, amount, description,
+            costCode, category, files, entryBy, project
+        }
+
+        const result = await PartyToParty.create(createObj)
+
+        if (!result) {
+            return res.status(500).json({ msg: 'Unable to create' })
+        }
+
+        res.status(200).json({ msg: 'success', result })
+    } catch (error) {
+        console.error(error)
+        res.status(500).json({ msg: "Internal Server Error" })
+    }
+}
+
+txnCtrl.updatePartyToParty = async (req, res) => {
+    try {
+        const { id } = req.params;
+
+        const updateObj = {}
+        for (const key of Object.keys(req.body)) {
+            const value = req.body[key];
+
+            if (typeof value === 'string' && value?.trim()) {
+                updateObj[key] = value?.trim()
+            }
+            else if (value !== undefined && value !== null) {
+                updateObj[key] = value
+            }
+        }
+
+        const partyToParty = await PartyToParty.findByIdAndUpdate(id, {
+            $set: updateObj
+        }, { new: true })
+
+        if (!partyToParty) {
+            return res.status(500).json({ msg: 'Unable to update' })
+        }
+
+        res.status(200).json({ msg: 'success', result: partyToParty })
+
+    } catch (error) {
+        console.error(error)
+        res.status(500).json({ msg: "Internal Server Error" })
+    }
+}
+
+txnCtrl.getPartyToParty = async (req, res) => {
+    try {
+        const { id } = req.params;
+        if (!isValidObjectId(id)) { return res.status(400).json({ msg: "Invalid Id" }) }
+
+        const partyToParty = await PartyToParty.findById(id)
+            .populate('from', '_id name')
+            .populate('to', '_id name')
+            .populate('costCode')
+            .populate('category')
+            .populate('entryBy', '_id name')
+            .populate('project', '_id site')
+
+        if (!partyToParty) {
+            return res.status(404).json({ msg: "Not Found" })
+        }
+
+        res.status(200).json({ msg: 'success', result: partyToParty })
+
+    } catch (error) {
+        console.error(error)
+        res.status(500).json({ msg: "Internal Server Error" })
+    }
+}
+
+
+txnCtrl.deletePartyToParty = async (req, res) => {
+    try {
+        const { id } = req.params;
+        if (!isValidObjectId(id)) { return res.status(400).json({ msg: "Invalid Id" }) }
+
+        const partyToParty = await PartyToParty.findByIdAndDelete(id)
+
+        if (!partyToParty) {
+            return res.status(404).json({ msg: "Not Found" })
+        }
+
+        res.status(200).json({ msg: 'success' })
+
+    } catch (error) {
+        console.error(error)
+        res.status(500).json({ msg: "Internal Server Error" })
+    }
+}
+
+
+txnCtrl.getManyPartyToParty = async (req, res) => {
+    try {
+        const { startDate, endDate} = req.query;
+
+        // Paginators
+        const page = parseInt(req.query.page) || 1;
+        const entries = parseInt(req.query.entries) || 10;
+        const filters = {}
+
+        if (startDate && endDate) {
+            filters.date = {
+                $gte: startDate,
+                $lte: endDate
+            }
+        }
+
+        for (const key of ['category', 'entryBy', 'from', 'to', 'costCode']) {
+            const value = req.query[key];
+
+            if (isValidObjectId(value)) {
+                filters[key] = value
+            }
+        }
+
+        const partyToPartys = await PartyToParty.find(filters)
+            .sort({ createdAt: -1 })
+            .skip((page - 1) * entries)
+            .limit(entries)
+
+        res.status(200).json({ msg: 'success', result: partyToPartys })
+    } catch (error) {
+        console.error(error)
+        res.status(500).json({ msg: "Internal Server Error" })
+    }
+}
 
 module.exports = { txnCtrl }
