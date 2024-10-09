@@ -16,48 +16,6 @@ const ProjectSchema = new Schema({
         }
     ],
 
-    transactions:[
-        {
-            type: Schema.Types.ObjectId,
-            ref: 'Transaction'
-        }
-    ],
-
-    usedMaterials:[
-        {
-            type: Schema.Types.ObjectId,
-            ref: 'UsedMaterial'
-        }
-    ],
-
-    receivedMaterials:[
-        {
-            type: Schema.Types.ObjectId,
-            ref: 'ReceivedMaterial'
-        }
-    ],
-
-    purchasedMaterials:[
-        {
-            type: Schema.Types.ObjectId,
-            ref: 'PurchasedMaterial'
-        }
-    ],
-
-    materialRequests:[
-        {
-            type: Schema.Types.ObjectId,
-            ref: 'MaterialRequest'
-        }
-    ],
-
-    tasks:[
-        {
-            type: Schema.Types.ObjectId,
-            ref: 'Task'
-        }
-    ],
-
     files: [{
         location: { type: String },
         name: { type: String },

@@ -1159,7 +1159,8 @@ projectCtrl.getAProject = async (req, res) => {
             return res.status(400).json({ msg: 'Invalid id' })
         }
 
-        const project = await Project.findById(id);
+        const project = await Project.findById(id)
+        .populate('team', '_id name')
 
         if (!project) {
             return res.status(404).json({ msg: 'Not found' })

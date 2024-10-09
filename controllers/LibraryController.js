@@ -53,7 +53,7 @@ libCtrl.updateCostCode = async (req, res) => {
             if (existing) {
                 return res.status(409).json({ msg: "Name already exists" })
             }
-            else{
+            else {
                 updateObj.name = name;
             }
         }
@@ -137,6 +137,8 @@ libCtrl.deleteACostCode = async (req, res) => {
             return res.status(500).json({ msg: "Unable to delete Cost Code" })
         }
 
+        await CostCode.updateMany({ parent: costcode._id }, { $set: { parent: null } })
+
         res.status(200).json({ msg: 'success' })
 
     } catch (error) {
@@ -202,7 +204,7 @@ libCtrl.updateMaterial = async (req, res) => {
             updateObj.costCode = costCode;
         }
 
-        console.log({updateObj})
+        console.log({ updateObj })
 
         const material = await Material.findByIdAndUpdate(id, {
             $set: updateObj
@@ -457,7 +459,7 @@ libCtrl.updateDeductionItem = async (req, res) => {
         }
 
         const deductionItem = await DeductionItem.findByIdAndUpdate(id, {
-            $set: { name: name}
+            $set: { name: name }
         })
 
         if (!deductionItem) {
