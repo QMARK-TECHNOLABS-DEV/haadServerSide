@@ -48,8 +48,13 @@ quoteCtrl.updateItem = async (req, res) => {
         const updateObj = {};
 
         for (const key of Object.keys(rest)) {
-            if (rest[key]?.trim()) {
-                updateObj[key] = rest[key];
+            const value = rest[key]
+
+            if (typeof value === 'string' && value?.trim()) {
+                updateObj[key] = value
+            }
+            else if (value !== undefined && value !== null) {
+                updateObj[key] = value
             }
         }
 
@@ -327,11 +332,13 @@ quoteCtrl.updateQuotation = async (req, res) => {
         const updateObj = {};
 
         for (const key of Object.keys(rest)) {
-            if (typeof rest[key] === 'string' && rest[key]?.trim()) {
-                updateObj[key] = rest[key];
+            const value = rest[key];
+
+            if (typeof value === 'string' && value?.trim()) {
+                updateObj[key] = value
             }
-            else if (typeof rest[key] === 'number') {
-                updateObj[key] = rest[key];
+            else if (value !== undefined && value !== null) {
+                updateObj[key] = value
             }
         }
 
