@@ -145,18 +145,14 @@ quoteCtrl.deleteAnItem = async (req, res) => {
 
 quoteCtrl.createSection = async (req, res) => {
     try {
-        const { name, parent } = req.body;
+        const { name } = req.body;
 
         if (!name?.trim()) {
             return res.status(400).json({ msg: 'Insufficient data' })
         }
 
         const createObj = {
-            name, parent
-        }
-
-        if (parent && isValidObjectId(parent)) {
-            createObj.parent = parent
+            name
         }
 
         const section = await Section.create(createObj);
@@ -177,16 +173,12 @@ quoteCtrl.updateSection = async (req, res) => {
         const { id } = req.params;
         if (!isValidObjectId(id)) { return res.status(400).json({ msg: "Invalid Id" }) }
 
-        const { name, parent, children, items } = req.body;
+        const { name, children, items } = req.body;
 
         const updateObj = {};
 
         if (name?.trim()) {
             updateObj.name = name;
-        }
-
-        if (parent && isValidObjectId(parent)) {
-            updateObj.parent = parent;
         }
 
         if (Array.isArray(children) && children?.length) {
