@@ -1,4 +1,4 @@
-const { isValidObjectId } = require("mongoose");
+const { isValidObjectId, default: mongoose } = require("mongoose");
 const { Item } = require("../models/Item");
 const { Section } = require("../models/Section");
 const { Quotation } = require("../models/Quotation");
@@ -160,7 +160,7 @@ quoteCtrl.createSection = async (req, res) => {
             return res.status(500).json({ msg: 'Unable to create section' })
         }
 
-        res.status(200).json({ msg: 'success' })
+        res.status(200).json({ msg: 'success' , result: section})
 
     } catch (error) {
         console.error(error)
@@ -282,7 +282,7 @@ quoteCtrl.deleteASection = async (req, res) => {
 quoteCtrl.createQuotation = async (req, res) => {
     try {
         const { from, name, number, date, party, extraCharges,
-            discount, terms, sections, items } = req.body;
+            discount, terms,bankAccount, sections, items } = req.body;
 
         if (!from || !isValidObjectId(from)) { return res.status(400).json({ msg: 'Invalid id' }) }
 
@@ -290,8 +290,8 @@ quoteCtrl.createQuotation = async (req, res) => {
             from, name, number, date, party, extraCharges, discount, terms, items: []
         }
 
-        if (bankDetail && isValidObjectId(bankDetail)) {
-            createObj.bankDetail = bankDetail
+        if (bankAccount && isValidObjectId(bankAccount)) {
+            createObj.bankAccount = bankAccount
         }
 
         if (Array.isArray(sections) && sections?.length) {
@@ -322,7 +322,7 @@ quoteCtrl.updateQuotation = async (req, res) => {
         const { id } = req.params;
         if (!isValidObjectId(id)) { return res.status(400).json({ msg: "Invalid Id" }) }
 
-        const { number, party, bankDetail, sections, items, ...rest } = req.body;
+        const { number, party, bankAccount, sections, items, ...rest } = req.body;
 
         const updateObj = {};
 
@@ -350,8 +350,8 @@ quoteCtrl.updateQuotation = async (req, res) => {
             }
         }
 
-        if (bankDetail && isValidObjectId(bankDetail)) {
-            updateObj.bankDetail = bankDetail;
+        if (bankAccount && isValidObjectId(bankAccount)) {
+            updateObj.bankAccount = bankAccount;
         }
 
         if (Array.isArray(sections) && sections?.length) {
@@ -362,15 +362,15 @@ quoteCtrl.updateQuotation = async (req, res) => {
             updateObj.items = items.filter(item => isValidObjectId(item))
         }
 
-        const item = await Item.findByIdAndUpdate(id, {
+        const quotation = await Quotation.findByIdAndUpdate(id, {
             $set: updateObj
         }, { new: true })
 
-        if (!item) {
-            return res.status(500).json({ msg: 'Unable to update item' })
+        if (!quotation) {
+            return res.status(500).json({ msg: 'Unable to update quotation' })
         }
 
-        res.status(200).json({ msg: 'success', result: item })
+        res.status(200).json({ msg: 'success', result: quotation })
     } catch (error) {
         console.error(error)
         res.status(500).json({ msg: "Internal Server Error" })
@@ -385,7 +385,7 @@ quoteCtrl.getAQuotation = async (req, res) => {
 
         const quotation = await Quotation.findById(id)
             .populate('from', '_id name title phone role')
-            .populate('bankDetail', '_id accHolder bankName')
+            .populate('bankAccount', '_id accHolder bankName')
             .populate('sections')
             .populate('items')
 
@@ -419,7 +419,7 @@ quoteCtrl.getAllQuotations = async (req, res) => {
 
         const quotations = await Quotation.find(filters)
             .populate('from', '_id name title phone role')
-            .populate('bankDetail')
+            .populate('bankAccount')
             .populate('sections')
             .populate('items')
             .sort({ createdAt: -1 })
@@ -447,6 +447,92 @@ quoteCtrl.deleteAQuotation = async (req, res) => {
 
         res.status(200).json({ msg: 'success' })
 
+    } catch (error) {
+        console.error(error)
+        res.status(500).json({ msg: "Internal Server Error" })
+    }
+}
+
+const deepCopyItemsArray = async (items) => {
+    if (!items || !items.length) {
+        return []
+    };
+
+    return await Promise.all(items.map(async (itemId) => {
+        const item = await Item.findById(itemId).lean();
+        if (!item) return null;
+
+        const newItem = new Item({
+            ...item,
+            _id: new mongoose.Types.ObjectId(),
+        })
+
+        await newItem.save();
+
+        return newItem._id;
+    }))
+}
+
+
+const deepCopySectionArray = async (sections) => {
+    if (!sections || !sections.length) {
+        return [];
+    }
+
+    return await Promise.all(sections.map(async (sectionId) => {
+        const section = await Section.findById(sectionId).lean();
+
+        const newChildren = await deepCopySectionArray(section.children || []);
+
+        const newItems = await deepCopyItemsArray(section.items || []);
+
+        const newSection = new Section(
+            {
+                ...section,
+                _id: new mongoose.Types.ObjectId(),
+                children: newChildren,
+                items: newItems.filter(itemId => itemId !== null),
+            }
+        )
+
+        await newSection.save();
+
+        return newSection._id;
+    }
+    ))
+}
+
+quoteCtrl.duplicateQuotation = async (req, res) => {
+    try {
+        const { id } = req.params;
+        if (!isValidObjectId(id)) {
+            return res.status(400).json({ msg: 'Invalid id' })
+        }
+
+        const mainDoc = await Quotation.findById(id).lean();
+        if (!mainDoc) {
+            return res.status(404).json({ msg: 'Document not found' })
+        }
+
+        const newItems = await deepCopyItemsArray(mainDoc.items || []);
+
+        const newSections = await deepCopySectionArray(mainDoc.sections || []);
+
+        const newMainDoc = new Quotation({
+            ...mainDoc,
+            _id: new mongoose.Types.ObjectId(),
+            name: "Copy of " + mainDoc.name,
+            items: newItems,
+            sections: newSections
+        })
+
+        const duplicate = await newMainDoc.save();
+
+        if (!duplicate) {
+            return res.status(500).json({ msg: 'Unable to duplicate' })
+        }
+
+        res.status(200).json({ msg: 'success', result: duplicate })
     } catch (error) {
         console.error(error)
         res.status(500).json({ msg: "Internal Server Error" })

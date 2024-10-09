@@ -15,6 +15,7 @@ quoteRouter.get('/sections/:id', quoteCtrl.getASection)
 quoteRouter.delete('/sections/:id', quoteCtrl.deleteASection)
 
 quoteRouter.post('', quoteCtrl.createQuotation)
+quoteRouter.post('/:id/duplicate', quoteCtrl.duplicateQuotation)
 quoteRouter.put('/:id', quoteCtrl.updateQuotation)
 quoteRouter.get('', quoteCtrl.getAllQuotations)
 quoteRouter.get('/:id', quoteCtrl.getAQuotation)

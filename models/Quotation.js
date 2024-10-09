@@ -21,7 +21,7 @@ const QuotationSchema = new Schema({
     discount: { type: Number },
 
     terms: { type: String, trim: true },
-    bankDetail: { type: Schema.Types.ObjectId, ref: 'BankDetail' },
+    bankAccount: { type: Schema.Types.ObjectId, ref: 'BankAccount' },
 
     sections: [{ type: Schema.Types.ObjectId, ref: 'Section' }],
 
