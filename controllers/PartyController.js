@@ -216,27 +216,22 @@ partyCtrl.deleteGst = async (req, res) => {
 
 partyCtrl.createParty = async (req, res) => {
     try {
-        const { name, phone, type } = req.body;
+        const { name, phone, type , image} = req.body;
         // role field is to be added later while adding the party to a project
 
         if (!name?.trim()) {
             return res.status(400).json({ msg: "Invalid name" })
         }
 
-        const createObj = {name, phone, type};
+        const partyTypes = ['client', 'staff', 'labour', 'investor',
+            'material supplier', 'labour contractor', 'equipment supplier',
+            'sub contractor']
 
-        if (req.file) {
-            try {
-                const { publicUrl, fileName } = await firebaseController.uploadFileToFirebase(req.file, process.env.USER_FOLDER_PATH);
-
-                createObj.image = {
-                    name: fileName,
-                    location: publicUrl
-                }
-            } catch (error) {
-                console.log(error)
-            }
+        if(!partyTypes.includes(type)){
+            return res.status(400).json({ msg: "Invalid type" })
         }
+
+        const createObj = {name, phone, type, image};
 
         const party = await Party.create(createObj)
 

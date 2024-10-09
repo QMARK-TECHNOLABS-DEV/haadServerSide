@@ -347,7 +347,7 @@ libCtrl.updateWorkForce = async (req, res) => {
 
         const workForce = await WorkForce.findByIdAndUpdate(id, {
             $set: updateObj
-        });
+        }, {new:true});
 
         if (!workForce) {
             return res.status(500).json({ msg: 'Unable to update' })
