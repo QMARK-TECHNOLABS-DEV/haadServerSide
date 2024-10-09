@@ -50,7 +50,10 @@ libCtrl.updateCostCode = async (req, res) => {
 
         if (name?.trim()) {
             const existing = await CostCode.findOne({ name: name })
-            if (!existing) {
+            if (existing) {
+                return res.status(409).json({ msg: "Name already exists" })
+            }
+            else{
                 updateObj.name = name;
             }
         }
@@ -182,13 +185,15 @@ libCtrl.updateMaterial = async (req, res) => {
 
         const updateObj = {};
 
+        console.log(Object.keys(req.body))
+
         for (const key of Object.keys(req.body)) {
             const value = req.body[key]
 
-            if (value === 'string' && value?.trim()) {
+            if (typeof value === 'string' && value?.trim()) {
                 updateObj[key] = value;
             }
-            else if (value === 'number') {
+            else if (typeof value === 'number') {
                 updateObj[key] = value;
             }
         }
@@ -196,6 +201,8 @@ libCtrl.updateMaterial = async (req, res) => {
         if (costCode && isValidObjectId(costCode)) {
             updateObj.costCode = costCode;
         }
+
+        console.log({updateObj})
 
         const material = await Material.findByIdAndUpdate(id, {
             $set: updateObj

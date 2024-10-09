@@ -208,7 +208,7 @@ projectCtrl.updateMaterialRequest = async (req, res) => {
             else if (typeof value === 'string' && value?.trim()) {
                 updateObj[key] = value
             }
-            else if (value) {
+            else if (value !== undefined && value !== null) {
                 updateObj[key] = value
             }
         }
@@ -400,7 +400,7 @@ projectCtrl.updatePurchasedMaterial = async (req, res) => {
             else if (typeof value === 'string' && value?.trim()) {
                 updateObj[key] = value
             }
-            else if (value) {
+            else if (value !== undefined && value !== null) {
                 updateObj[key] = value
             }
         }
@@ -589,7 +589,7 @@ projectCtrl.updateReceivedMaterial = async (req, res) => {
             else if (typeof value === 'string' && value?.trim()) {
                 updateObj[key] = value
             }
-            else if (value) {
+            else if (value !== undefined && value !== null) {
                 updateObj[key] = value
             }
         }
@@ -769,7 +769,7 @@ projectCtrl.updateUsedMaterial = async (req, res) => {
             if (typeof value === 'string' && value?.trim()) {
                 updateObj[key] = value
             }
-            else if (value) {
+            else if (value !== undefined && value !== null) {
                 updateObj[key] = value
             }
         }
@@ -1131,7 +1131,7 @@ projectCtrl.updateProject = async (req, res) => {
                     updateObj[key] = value
                 }
             }
-            else {
+            else if(value !== undefined && value !== null) {
                 updateObj[key] = value
             }
         }

@@ -706,7 +706,7 @@ txnCtrl.updateMaterialReturn = async (req, res) => {
             else if (typeof value === 'string' && value?.trim()) {
                 updateObj[key] = value
             }
-            else if (value) {
+            else if (value !== undefined && value !== null) {
                 updateObj[key] = value
             }
         }
@@ -916,7 +916,7 @@ txnCtrl.updateMaterialTransfer = async (req, res) => {
             else if (typeof value === 'string' && value?.trim()) {
                 updateObj[key] = value
             }
-            else if (value) {
+            else if (value !== undefined && value !== null) {
                 updateObj[key] = value
             }
         }

@@ -256,7 +256,10 @@ userCtrl.updateCompany = async (req, res) => {
         for (const key of Object.keys(req.body)) {
             const value = req.body[key];
 
-            if (value === 'string' && value?.trim()) {
+            if (typeof value === 'string' && value?.trim()) {
+                updateObj[key] = value
+            }
+            else if (value !== undefined && value !== null) {
                 updateObj[key] = value
             }
         }
@@ -380,7 +383,10 @@ userCtrl.updateBankAccount = async (req, res) => {
         for (const key of Object.keys(req.body)) {
             const value = req.body[key];
 
-            if (value === 'string' && value?.trim()) {
+            if (typeof value === 'string' && value?.trim()) {
+                updateObj[key] = value
+            }
+            else if (value !== undefined && value !== null) {
                 updateObj[key] = value
             }
         }
