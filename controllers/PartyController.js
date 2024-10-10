@@ -52,6 +52,9 @@ partyCtrl.updateIdentity = async (req, res) => {
             if(typeof value === 'string' && value.trim()){
                 updateObj[key] = value
             }
+            else if(value){
+                updateObj[key] = value
+            }
         }
 
         const identity = await Identity.findByIdAndUpdate(id, {
@@ -154,6 +157,9 @@ partyCtrl.updateGst = async (req, res) => {
             const value = req.body[key]
 
             if(typeof value === 'string' && value.trim()){
+                updateObj[key] = value
+            }
+            else if(value){
                 updateObj[key] = value
             }
         }
@@ -261,25 +267,8 @@ partyCtrl.updateParty = async (req, res) => {
             if(typeof value === 'string' && value.trim()){
                 updateObj[key] = value
             }
-        }
-
-        const party = await Party.findById(id)
-
-        if (req.file) {
-            try {
-                if (party?.image?.name) {
-                    await firebaseController.deleteFileFromFirebase(party.image.name);
-                }
-
-                const { publicUrl, fileName } = await firebaseController.uploadFileToFirebase(req.file, process.env.USER_FOLDER_PATH);
-
-                updateObj.image = {
-                    name: fileName,
-                    location: publicUrl
-                }
-
-            } catch (error) {
-                console.log(error)
+            else if(value){
+                updateObj[key] = value
             }
         }
 

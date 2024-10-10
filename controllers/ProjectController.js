@@ -1118,12 +1118,15 @@ projectCtrl.updateProject = async (req, res) => {
         for (const key of Object.keys(req.body)) {
             const value = req.body[key];
 
-            if (Array.isArray(value) && value.length > 0) {
+            if (Array.isArray(value)) {
                 if (key === 'files') {
                     updateObj[key] = value
                 }
-                else {
+                else if(key === 'team' ) {
                     updateObj[key] = value?.filter(item => isValidObjectId(item))
+                }
+                else if(key === 'parties' ) {
+                    updateObj[key] = value?.filter(item => isValidObjectId(item.party))
                 }
             }
             else if (typeof value === 'string') {

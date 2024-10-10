@@ -13,6 +13,17 @@ const ProjectSchema = new Schema({
         {
             type: Schema.Types.ObjectId,
             ref: 'Party'
+        },
+    ],
+
+    parties: [
+        {
+            party: {
+                type: Schema.Types.ObjectId,
+                ref: 'Party'
+            },
+
+            isActive: { type: Boolean, default: true }
         }
     ],
 
@@ -21,7 +32,7 @@ const ProjectSchema = new Schema({
         name: { type: String },
     }],
 
-    status:{type:String, enum:['not started', 'ongoing', 'completed']}
+    status: { type: String, enum: ['not started', 'ongoing', 'completed'] }
 
 }, { timestamps: true });
 
