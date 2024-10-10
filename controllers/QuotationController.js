@@ -165,7 +165,7 @@ quoteCtrl.createSection = async (req, res) => {
             return res.status(500).json({ msg: 'Unable to create section' })
         }
 
-        res.status(200).json({ msg: 'success' , result: section})
+        res.status(200).json({ msg: 'success', result: section })
 
     } catch (error) {
         console.error(error)
@@ -286,13 +286,22 @@ quoteCtrl.deleteASection = async (req, res) => {
 
 quoteCtrl.createQuotation = async (req, res) => {
     try {
-        const { from, name, number, date, party, extraCharges,
-            discount, terms,bankAccount, sections, items } = req.body;
+        const { from, name, date, party, extraCharges,
+            discount, terms, bankAccount, sections, items } = req.body;
 
         if (!from || !isValidObjectId(from)) { return res.status(400).json({ msg: 'Invalid id' }) }
 
         const createObj = {
-            from, name, number, date, party, extraCharges, discount, terms, items: []
+            from, name, prefix: 'QT-', date, party,
+            extraCharges, discount, terms, items: []
+        }
+
+        const maxDoc = await Quotation.findOne().sort({ number: -1 }).lean();
+
+        if (maxDoc?.number && !isNaN(maxDoc?.number)) {
+            createObj.number = maxDoc.number + 1;
+        } else {
+            createObj.number = 1;
         }
 
         if (bankAccount && isValidObjectId(bankAccount)) {
@@ -342,19 +351,21 @@ quoteCtrl.updateQuotation = async (req, res) => {
             }
         }
 
-        if (number && typeof number.startNum === 'number') {
-            updateObj.number = {
-                prefix: number?.prefix,
-                startNum: number?.startNum,
+        if (number && !isNaN(number)) {
+            const exist = await Quotation.findOne({ number }).lean();
+
+            const maxDoc = await Quotation.findOne().sort({ number: -1 }).lean();
+
+            if (exist && (exist._id != id)) {
+                updateObj.number = maxDoc.number + 1
+            } else {
+                updateObj.number = number;
             }
         }
 
-        if (party && party?.name && party?.mobile && party?.type) {
-            updateObj.party = {
-                name: party.name,
-                mobile: party.mobile,
-                type: party.type,
-            }
+
+        if (party && isValidObjectId(party)) {
+            updateObj.party = party;
         }
 
         if (bankAccount && isValidObjectId(bankAccount)) {
@@ -525,10 +536,13 @@ quoteCtrl.duplicateQuotation = async (req, res) => {
 
         const newSections = await deepCopySectionArray(mainDoc.sections || []);
 
+        const maxDoc = await Quotation.findOne().sort({ number: -1 }).lean();
+
         const newMainDoc = new Quotation({
             ...mainDoc,
             _id: new mongoose.Types.ObjectId(),
             name: "Copy of " + mainDoc.name,
+            number: maxDoc.number ? maxDoc.number + 1 : 1,
             items: newItems,
             sections: newSections
         })
