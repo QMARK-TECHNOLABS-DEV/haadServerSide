@@ -10,6 +10,18 @@ const { Worker } = require("../models/Worker");
 const { WorkForce } = require("../models/WorkForce");
 const { Attendance } = require("../models/Attendance");
 
+const { PaymentIn } = require("../models/PaymentIn");
+const { PaymentOut } = require("../models/PaymentOut");
+const { Invoice } = require("../models/Invoice");
+const { OtherExpense } = require("../models/OtherExpense");
+const { MaterialReturn } = require("../models/MaterialReturn");
+const { MaterialTransfer } = require("../models/MaterialTransfer");
+const { PartyToParty } = require("../models/PartyToParty");
+const { DebitNote } = require("../models/DebitNote");
+const { SiteExpense } = require("../models/SiteExpense");
+const { IReceived } = require("../models/IReceived");
+const { PartyPayment } = require("../models/PartyPayment");
+
 const projectCtrl = {};
 
 projectCtrl.addTask = async (req, res) => {
@@ -1118,12 +1130,15 @@ projectCtrl.updateProject = async (req, res) => {
         for (const key of Object.keys(req.body)) {
             const value = req.body[key];
 
-            if (Array.isArray(value) && value.length > 0) {
+            if (Array.isArray(value)) {
                 if (key === 'files') {
                     updateObj[key] = value
                 }
-                else {
+                else if(key === 'team' ) {
                     updateObj[key] = value?.filter(item => isValidObjectId(item))
+                }
+                else if(key === 'parties' ) {
+                    updateObj[key] = value?.filter(item => isValidObjectId(item.party))
                 }
             }
             else if (typeof value === 'string') {
@@ -1186,6 +1201,15 @@ projectCtrl.deleteAProject = async (req, res) => {
         if (!project) {
             return res.status(404).json({ msg: 'Not found' })
         }
+
+        const kinds = [
+            PaymentIn, PaymentOut, Invoice, PurchasedMaterial, OtherExpense,
+            MaterialReturn, MaterialTransfer, PartyToParty, DebitNote,
+            IReceived, SiteExpense, PartyPayment
+        ]
+
+        await Promise.all(kinds.map(kind => kind.deleteMany({project: project}) ));
+
 
         res.status(200).json({ msg: 'success' })
     } catch (error) {

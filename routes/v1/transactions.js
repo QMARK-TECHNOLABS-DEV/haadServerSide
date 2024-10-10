@@ -70,4 +70,6 @@ txnRouter.get('/site-expense', txnCtrl.getManySiteExpense)
 txnRouter.get('/site-expense/:id', txnCtrl.getSiteExpense)
 txnRouter.delete('/site-expense/:id', txnCtrl.deleteSiteExpense)
 
+txnRouter.get('/:project', txnCtrl.fetchAllTransactions)
+
 module.exports = {txnRouter}

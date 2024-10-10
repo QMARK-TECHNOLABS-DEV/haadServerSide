@@ -8,6 +8,7 @@ const { userRouter } = require("./v1/users");
 const { partyRouter } = require("./v1/party");
 const { projectRouter } = require("./v1/projects");
 const { dataRouter } = require("./v1/data");
+const { txnRouter } = require("./v1/transactions");
 
 const v1Router = require("express").Router();
 
@@ -23,5 +24,6 @@ v1Router.use('/projects', projectRouter)
 v1Router.use('/quotations', quoteRouter)
 v1Router.use('/uploads', uploadsRouter)
 v1Router.use('/users', userRouter)
+v1Router.use('/transactions', txnRouter)
 
 module.exports = { v1Router }

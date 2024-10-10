@@ -5,11 +5,9 @@ const QuotationSchema = new Schema({
     from: { type: Schema.Types.ObjectId, ref: 'User', required: true },
     name: { type: String, trim: true },
 
-    number: {
-        prefix: { type: String, trim: true },
-        startNum: { type: Number },
-    },
-
+    prefix: { type: String, trim: true },
+    number: { type: Number },
+ 
     date: { type: Date },
 
     party: {

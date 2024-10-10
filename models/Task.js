@@ -7,6 +7,7 @@ const TaskSchema = new Schema({
     name: { type: String, trim: true, required: true },
     startDate: { type: Date },
     endDate: { type: Date },
+    progress: { type: Number },
     progressUnit: { type: String , trim: true},
     estimateQty: { type: Number },
     assignee: { type: Schema.Types.ObjectId, ref: 'Party' },

@@ -1,4 +1,4 @@
-const { isValidObjectId } = require("mongoose");
+const { isValidObjectId, default: mongoose } = require("mongoose");
 const { PaymentIn } = require("../models/PaymentIn");
 const { Project } = require("../models/Project");
 const { PaymentOut } = require("../models/PaymentOut");
@@ -8,9 +8,10 @@ const { MaterialReturn } = require("../models/MaterialReturn");
 const { MaterialTransfer } = require("../models/MaterialTransfer");
 const { PartyToParty } = require("../models/PartyToParty");
 const { DebitNote } = require("../models/DebitNote");
-const { IPaid, SiteExpense } = require("../models/SiteExpense");
+const { SiteExpense } = require("../models/SiteExpense");
 const { IReceived } = require("../models/IReceived");
 const { PartyPayment } = require("../models/PartyPayment");
+const { PurchasedMaterial } = require("../models/PurchasedMaterial");
 
 const txnCtrl = {}
 
@@ -41,6 +42,10 @@ txnCtrl.createPaymentIn = async (req, res) => {
 
         if (!paymentIn) {
             return res.status(500).json({ msg: 'Unable to create' })
+        }
+
+        if (!existingProject?.parties?.includes(mongoose.Types.ObjectId(party))) {
+            await Project.findByIdAndUpdate(project, { $push: { parties: mongoose.Types.ObjectId(party) } })
         }
 
         res.status(200).json({ msg: 'success', result: paymentIn })
@@ -201,6 +206,10 @@ txnCtrl.createPaymentOut = async (req, res) => {
             return res.status(500).json({ msg: 'Unable to create' })
         }
 
+        if (!existingProject?.parties?.includes(mongoose.Types.ObjectId(party))) {
+            await Project.findByIdAndUpdate(project, { $push: { parties: mongoose.Types.ObjectId(party) } })
+        }
+
         res.status(200).json({ msg: 'success', result: paymentOut })
     } catch (error) {
         console.error(error)
@@ -357,6 +366,10 @@ txnCtrl.createInvoice = async (req, res) => {
 
         if (!invoice) {
             return res.status(500).json({ msg: 'Unable to create' })
+        }
+
+        if (!existingProject?.parties?.includes(mongoose.Types.ObjectId(party))) {
+            await Project.findByIdAndUpdate(project, { $push: { parties: mongoose.Types.ObjectId(party) } })
         }
 
         res.status(200).json({ msg: 'success', result: invoice })
@@ -522,6 +535,10 @@ txnCtrl.createOtherExpense = async (req, res) => {
             return res.status(500).json({ msg: 'Unable to create' })
         }
 
+        if (!existingProject?.parties?.includes(mongoose.Types.ObjectId(party))) {
+            await Project.findByIdAndUpdate(project, { $push: { parties: mongoose.Types.ObjectId(party) } })
+        }
+
         res.status(200).json({ msg: 'success', result: otherExpense })
     } catch (error) {
         console.error(error)
@@ -681,6 +698,10 @@ txnCtrl.createMaterialReturn = async (req, res) => {
 
         if (!materialReturn) {
             return res.status(500).json({ msg: 'Unable to create' })
+        }
+
+        if (!existingProject?.parties?.includes(mongoose.Types.ObjectId(party))) {
+            await Project.findByIdAndUpdate(project, { $push: { parties: mongoose.Types.ObjectId(party) } })
         }
 
         res.status(200).json({ msg: 'success', result: materialReturn })
@@ -1235,6 +1256,11 @@ txnCtrl.createDebitNote = async (req, res) => {
             return res.status(400).json({ msg: 'Invalid id' })
         }
 
+        const existingProject = await Project.findById(project);
+        if (!existingProject) {
+            return res.status(400).json({ msg: 'Invalid Project' })
+        }
+
         const createObj = {
             date, party, subtotal, gst, amount,
             note, refNum, files, items, entryBy, project
@@ -1250,6 +1276,10 @@ txnCtrl.createDebitNote = async (req, res) => {
 
         if (!result) {
             return res.status(500).json({ msg: 'Unable to create' })
+        }
+
+        if (!existingProject?.parties?.includes(mongoose.Types.ObjectId(party))) {
+            await Project.findByIdAndUpdate(project, { $push: { parties: mongoose.Types.ObjectId(party) } })
         }
 
         res.status(200).json({ msg: 'success', result })
@@ -1388,6 +1418,11 @@ txnCtrl.createIReceived = async (req, res) => {
             return res.status(400).json({ msg: 'Invalid id' })
         }
 
+        const existingProject = await Project.findById(project);
+        if (!existingProject) {
+            return res.status(400).json({ msg: 'Invalid Project' })
+        }
+
         const createObj = {
             date, party, amount, description, costCode,
             category, files, entryBy, project
@@ -1397,6 +1432,10 @@ txnCtrl.createIReceived = async (req, res) => {
 
         if (!result) {
             return res.status(500).json({ msg: 'Unable to create' })
+        }
+
+        if (!existingProject?.parties?.includes(mongoose.Types.ObjectId(party))) {
+            await Project.findByIdAndUpdate(project, { $push: { parties: mongoose.Types.ObjectId(party) } })
         }
 
         res.status(200).json({ msg: 'success', result })
@@ -1467,7 +1506,7 @@ txnCtrl.deleteIReceived = async (req, res) => {
         if (!isValidObjectId(id)) { return res.status(400).json({ msg: "Invalid Id" }) }
 
         const iReceived = await IReceived.findByIdAndDelete(id)
-        
+
         if (!iReceived) {
             return res.status(404).json({ msg: "Not Found" })
         }
@@ -1534,6 +1573,11 @@ txnCtrl.createPartyPayment = async (req, res) => {
             return res.status(400).json({ msg: 'Invalid id' })
         }
 
+        const existingProject = await Project.findById(project);
+        if (!existingProject) {
+            return res.status(400).json({ msg: 'Invalid Project' })
+        }
+
         const createObj = {
             date, party, amount, description, costCode,
             category, files, entryBy, project
@@ -1543,6 +1587,10 @@ txnCtrl.createPartyPayment = async (req, res) => {
 
         if (!result) {
             return res.status(500).json({ msg: 'Unable to create' })
+        }
+
+        if (!existingProject?.parties?.includes(mongoose.Types.ObjectId(party))) {
+            await Project.findByIdAndUpdate(project, { $push: { parties: mongoose.Types.ObjectId(party) } })
         }
 
         res.status(200).json({ msg: 'success', result })
@@ -1577,7 +1625,7 @@ txnCtrl.updatePartyPayment = async (req, res) => {
             return res.status(500).json({ msg: 'Unable to update' })
         }
 
-        res.status(200).json({ msg: 'success', result})
+        res.status(200).json({ msg: 'success', result })
 
     } catch (error) {
         console.error(error)
@@ -1599,7 +1647,7 @@ txnCtrl.getPartyPayment = async (req, res) => {
             return res.status(404).json({ msg: "Not Found" })
         }
 
-        res.status(200).json({ msg: 'success', result})
+        res.status(200).json({ msg: 'success', result })
 
     } catch (error) {
         console.error(error)
@@ -1613,7 +1661,7 @@ txnCtrl.deletePartyPayment = async (req, res) => {
         if (!isValidObjectId(id)) { return res.status(400).json({ msg: "Invalid Id" }) }
 
         const result = await PartyPayment.findByIdAndDelete(id)
-        
+
         if (!result) {
             return res.status(404).json({ msg: "Not Found" })
         }
@@ -1680,6 +1728,11 @@ txnCtrl.createSiteExpense = async (req, res) => {
             return res.status(400).json({ msg: 'Invalid id' })
         }
 
+        const existingProject = await Project.findById(project);
+        if (!existingProject) {
+            return res.status(400).json({ msg: 'Invalid Project' })
+        }
+
         const createObj = {
             date, party, amount, description, costCode,
             category, files, entryBy, project
@@ -1689,6 +1742,10 @@ txnCtrl.createSiteExpense = async (req, res) => {
 
         if (!result) {
             return res.status(500).json({ msg: 'Unable to create' })
+        }
+
+        if (!existingProject?.parties?.includes(mongoose.Types.ObjectId(party))) {
+            await Project.findByIdAndUpdate(project, { $push: { parties: mongoose.Types.ObjectId(party) } })
         }
 
         res.status(200).json({ msg: 'success', result })
@@ -1723,7 +1780,7 @@ txnCtrl.updateSiteExpense = async (req, res) => {
             return res.status(500).json({ msg: 'Unable to update' })
         }
 
-        res.status(200).json({ msg: 'success', result})
+        res.status(200).json({ msg: 'success', result })
 
     } catch (error) {
         console.error(error)
@@ -1745,7 +1802,7 @@ txnCtrl.getSiteExpense = async (req, res) => {
             return res.status(404).json({ msg: "Not Found" })
         }
 
-        res.status(200).json({ msg: 'success', result})
+        res.status(200).json({ msg: 'success', result })
 
     } catch (error) {
         console.error(error)
@@ -1759,7 +1816,7 @@ txnCtrl.deleteSiteExpense = async (req, res) => {
         if (!isValidObjectId(id)) { return res.status(400).json({ msg: "Invalid Id" }) }
 
         const result = await SiteExpense.findByIdAndDelete(id)
-        
+
         if (!result) {
             return res.status(404).json({ msg: "Not Found" })
         }
@@ -1806,6 +1863,90 @@ txnCtrl.getManySiteExpense = async (req, res) => {
             .limit(entries)
 
         res.status(200).json({ msg: 'success', result })
+    } catch (error) {
+        console.error(error)
+        res.status(500).json({ msg: "Internal Server Error" })
+    }
+}
+
+
+txnCtrl.fetchAllTransactions = async (req, res) => {
+    try {
+        const { project } = req.params;
+        const { startDate, endDate, txnType } = req.query;
+
+        if (!isValidObjectId(project)) {
+            return res.status(400).json({ msg: 'Invalid id' })
+        }
+
+        const existingProject = await Project.findById(project);
+        if (!existingProject) {
+            return res.status(400).json({ msg: 'Invalid Project' })
+        }
+
+        const filters = { project }
+
+        if (startDate && endDate) {
+            filters.date = {
+                $gte: startDate,
+                $lte: endDate
+            }
+        }
+
+        for (const key of ['category', 'entryBy', 'party', 'costCode', 'date', 'payMode']) {
+            const value = req.query[key];
+
+            if (value !== undefined && value !== null) {
+                filters[key] = value
+            }
+        }
+
+        let kinds = [
+            PaymentIn, PaymentOut, Invoice, PurchasedMaterial, OtherExpense,
+            MaterialReturn, MaterialTransfer, PartyToParty, DebitNote,
+            IReceived, SiteExpense, PartyPayment
+        ]
+
+        if (txnType === 'paymentIn') {
+            kinds = [PaymentIn]
+        }
+        else if (txnType === 'paymentOut') {
+            kinds = [PaymentOut]
+        }
+        else if (txnType === 'invoice') {
+            kinds = [Invoice]
+        }
+        else if (txnType === 'materialPurchase') {
+            kinds = [PurchasedMaterial]
+        }
+        else if (txnType === 'otherExpense') {
+            kinds = [OtherExpense]
+        }
+        else if (txnType === 'materialReturn') {
+            kinds = [MaterialReturn]
+        }
+        else if (txnType === 'materialTransfer') {
+            kinds = [MaterialTransfer]
+        }
+        else if (txnType === 'partyToParty') {
+            kinds = [PartyToParty]
+        }
+        else if (txnType === 'debitNote') {
+            kinds = [DebitNote]
+        }
+        else if (txnType === 'iReceived') {
+            kinds = [IReceived]
+        }
+        else if (txnType === 'siteExpense') {
+            kinds = [SiteExpense]
+        }
+        else if (txnType === 'partyPayment') {
+            kinds = [PartyPayment]
+        }
+
+        const result = await Promise.all(kinds.map(kind => kind.find(filters).sort({ createdAt: -1 })));
+
+        res.status(200).json({ msg: 'success', result: result.flat() })
     } catch (error) {
         console.error(error)
         res.status(500).json({ msg: "Internal Server Error" })
