@@ -18,6 +18,8 @@ const userSchema = new Schema({
 
     company: { type: Schema.Types.ObjectId, ref: 'Company', default: null },
 
+    fcmTokens: { type: [String], default: [] },
+
 }, { timestamps: true })
 
 const User = mongoose.model('User', userSchema);
