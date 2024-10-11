@@ -137,11 +137,19 @@ authCtrl.verifyOtpToSignUp = async (req, res) => {
             return res.status(500).json({ msg: 'Unable to create user' })
         }
 
-        // create a party doc for the user with the type 'staff';
+        const existingParty = await Party.findOne({ phone: phone }).lean();
 
-        await Party.create({
-            name, phone, type: 'staff'
-        })
+        if (existingParty) {
+            await Party.findByIdAndUpdate(existingParty?._id, {
+                $set: { hasJoined: true }
+            })
+        }
+        else{
+            await Party.create({
+                name, phone, type: 'staff', hasJoined: true
+            })
+        }
+
 
         res.status(200).json({ msg: 'success', userId: user?._id })
     } catch (error) {

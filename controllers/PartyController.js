@@ -2,6 +2,7 @@ const { isValidObjectId } = require("mongoose");
 const { GST } = require("../models/Gst");
 const { Identity } = require("../models/Identity");
 const { Party } = require("../models/Party");
+const { User } = require("../models/User");
 const { firebaseController } = require("./FirebaseController");
 
 const partyCtrl = {};
@@ -10,13 +11,13 @@ const partyCtrl = {};
 
 partyCtrl.createIdentity = async (req, res) => {
     try {
-        const { aadhaar, esi,uan, pan , party} = req.body;
+        const { aadhaar, esi, uan, pan, party } = req.body;
 
         if (!aadhaar?.trim()) {
             return res.status(400).json({ msg: "Invalid aadhaar" })
         }
 
-        const createObj = {aadhaar, esi,uan, pan};
+        const createObj = { aadhaar, esi, uan, pan };
 
         const identity = await Identity.create(createObj)
 
@@ -24,9 +25,9 @@ partyCtrl.createIdentity = async (req, res) => {
             return res.status(500).json({ msg: 'Unable to create identity' })
         }
 
-        if(party && isValidObjectId(party)){
+        if (party && isValidObjectId(party)) {
             await Party.findByIdAndUpdate(party, {
-                $set: {identity : identity?._id}
+                $set: { identity: identity?._id }
             })
         }
 
@@ -46,13 +47,13 @@ partyCtrl.updateIdentity = async (req, res) => {
 
         const updateObj = {};
 
-        for(const key of Object.keys(req.body)){
+        for (const key of Object.keys(req.body)) {
             const value = req.body[key]
 
-            if(typeof value === 'string' && value.trim()){
+            if (typeof value === 'string' && value.trim()) {
                 updateObj[key] = value
             }
-            else if(value){
+            else if (value) {
                 updateObj[key] = value
             }
         }
@@ -116,13 +117,13 @@ partyCtrl.deleteAnIdentity = async (req, res) => {
 
 partyCtrl.createGst = async (req, res) => {
     try {
-        const { number, businessName, state, billingAddress , party} = req.body;
+        const { number, businessName, state, billingAddress, party } = req.body;
 
         if (!number?.trim()) {
             return res.status(400).json({ msg: "Invalid number" })
         }
 
-        const createObj = {number, businessName, state, billingAddress};
+        const createObj = { number, businessName, state, billingAddress };
 
         const gst = await GST.create(createObj)
 
@@ -130,9 +131,9 @@ partyCtrl.createGst = async (req, res) => {
             return res.status(500).json({ msg: 'Unable to create gst' })
         }
 
-        if(party && isValidObjectId(party)){
+        if (party && isValidObjectId(party)) {
             await Party.findByIdAndUpdate(party, {
-                $set: {gst : gst?._id}
+                $set: { gst: gst?._id }
             })
         }
 
@@ -153,13 +154,13 @@ partyCtrl.updateGst = async (req, res) => {
 
         const updateObj = {};
 
-        for(const key of Object.keys(req.body)){
+        for (const key of Object.keys(req.body)) {
             const value = req.body[key]
 
-            if(typeof value === 'string' && value.trim()){
+            if (typeof value === 'string' && value.trim()) {
                 updateObj[key] = value
             }
-            else if(value){
+            else if (value) {
                 updateObj[key] = value
             }
         }
@@ -222,7 +223,7 @@ partyCtrl.deleteGst = async (req, res) => {
 
 partyCtrl.createParty = async (req, res) => {
     try {
-        const { name, phone, type , image} = req.body;
+        const { name, phone, type, image } = req.body;
         // role field is to be added later while adding the party to a project
 
         if (!name?.trim()) {
@@ -233,11 +234,23 @@ partyCtrl.createParty = async (req, res) => {
             'material supplier', 'labour contractor', 'equipment supplier',
             'sub contractor']
 
-        if(!partyTypes.includes(type)){
+        if (!partyTypes.includes(type)) {
             return res.status(400).json({ msg: "Invalid type" })
         }
 
-        const createObj = {name, phone, type, image};
+        const existingParty = await Party.findOne({ phone: phone }).lean();
+
+        if (existingParty) {
+            return res.status(409).json({ msg: "Party with the phone number already exists" })
+        }
+
+        const createObj = { name, phone, type, image };
+
+        const existingUser = await User.findOne({ phone: phone })
+
+        if (existingUser) {
+            createObj.hasJoined = true;
+        }
 
         const party = await Party.create(createObj)
 
@@ -261,13 +274,13 @@ partyCtrl.updateParty = async (req, res) => {
 
         const updateObj = {};
 
-        for(const key of Object.keys(req.body)){
+        for (const key of Object.keys(req.body)) {
             const value = req.body[key]
 
-            if(typeof value === 'string' && value.trim()){
+            if (typeof value === 'string' && value.trim()) {
                 updateObj[key] = value
             }
-            else if(value){
+            else if (value !== undefined && value !== null) {
                 updateObj[key] = value
             }
         }
@@ -295,9 +308,9 @@ partyCtrl.getAParty = async (req, res) => {
         if (!isValidObjectId(id)) { return res.status(400).json({ msg: "Invalid Id" }) }
 
         const party = await Party.findById(id)
-        .populate('identity')
-        .populate('bankAccount')
-        .populate('gst')
+            .populate('identity')
+            .populate('bankAccount')
+            .populate('gst')
 
         if (!party) {
             return res.status(404).json({ msg: "party Not Found" })
@@ -334,4 +347,4 @@ partyCtrl.deleteParty = async (req, res) => {
     }
 }
 
-module.exports = {partyCtrl}
+module.exports = { partyCtrl }
