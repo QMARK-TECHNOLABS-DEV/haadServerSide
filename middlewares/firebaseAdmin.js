@@ -7,4 +7,21 @@ admin.initializeApp({
   });
 
 
-module.exports = {admin}
+const sendNotification = async (payload) => {
+    try {
+        console.log({payload})
+
+        const response = await admin.messaging().send(payload)
+
+        console.log({fAdminres: response})
+        
+        return response;
+    } catch (error) {
+        console.log(error)
+        console.log(error.code)
+    }
+    
+};
+
+
+module.exports = {admin, sendNotification}
