@@ -13,7 +13,7 @@ const sendNotification = async (payload) => {
 
         const response = await admin.messaging().send(payload)
 
-        console.log({fAdminres: response})
+        console.log({fbAdminres: response})
         
         return response;
     } catch (error) {

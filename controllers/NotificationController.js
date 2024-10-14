@@ -82,20 +82,22 @@ notifyCtrl.notificationSender = async (req, res) => {
                 notificationType,
                 route
             },
-            token: tokens[tokens.length - 1],
         };
 
 
-        const response = await sendNotification(payload);
+        const sendPromises = tokens.map(token =>
+            sendNotification({ ...payload, token })
+        );
 
-        if (response) {
-            console.log('Successfully sent message:', response);
+        const responses = await Promise.all(sendPromises);
 
-            return res.status(200).json({ msg: 'Notification sent successfully' });
-
-        } else {
-            return res.status(500).json({ msg: 'Failed to sent the Notification' });
-        }
+        responses.forEach((response, index) => {
+            if (!response) {
+                console.log(`Failed to send notification to token: ${tokens[index]} for user ID: ${user._id}`);
+            } else {
+                console.log(`Successfully sent message to token: ${tokens[index]} for user ID: ${user._id}`, response);
+            }
+        });
 
     } catch (error) {
         console.log(error)
@@ -237,7 +239,7 @@ notifyCtrl.mutipleNotificationsSender = async (req, res) => {
             };
 
             const sendPromises = tokens.map(token =>
-                sendNotification(token, { ...payload, token })
+                sendNotification({ ...payload, token })
             );
 
             const responses = await Promise.all(sendPromises);

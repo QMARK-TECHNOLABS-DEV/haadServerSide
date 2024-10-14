@@ -15,6 +15,7 @@ const v1Router = require("express").Router();
 
 v1Router.use('/auth', authRouter)
 v1Router.use('/data', dataRouter)
+v1Router.use('/notifications', notifyRouter)
 
 v1Router.use(authMiddleware)
 v1Router.use(userChecker)
@@ -26,6 +27,5 @@ v1Router.use('/quotations', quoteRouter)
 v1Router.use('/uploads', uploadsRouter)
 v1Router.use('/users', userRouter)
 v1Router.use('/transactions', txnRouter)
-v1Router.use('/notifications', notifyRouter)
 
 module.exports = { v1Router }
