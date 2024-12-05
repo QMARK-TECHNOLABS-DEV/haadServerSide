@@ -1,8 +1,14 @@
+const sendResponse = require("../utils/response")
+
 const superAdminChecker = async(req,res,next)=>{
     if(req?.user?.role === "super"){
         next()
     }else{
-        return res.status(401).json({msg:"Unauthorized"})
+        return sendResponse(res, 200, false, "Unauthorized", null, {
+            "statusCode": 401,
+            "code": "UNAUTHORISED",
+            "details": "Unauthorized."
+        })
     }
 }
 
