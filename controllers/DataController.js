@@ -9,7 +9,12 @@ dataCtrl.addCategories = async (req, res) => {
 
     try {
         if (!(Array.isArray(list) && list.length > 0)) {
-            return res.status(400).json({ msg: 'Invalid list' })
+            return sendResponse(res, 200, false, "Invalid list", null, {
+                "statusCode": 400,
+                "code": "BAD_REQUEST",
+                "details": "Invalid list."
+            })
+
         }
 
         const allCats = await Category.find({}, { _id: 0, name: 1 })
@@ -22,10 +27,15 @@ dataCtrl.addCategories = async (req, res) => {
             }
         }
 
-        res.status(200).json({ msg: 'success' })
+        sendResponse(res, 200, true, "success", null, null)
     } catch (error) {
         console.log(error)
-        res.status(500).json({ msg: "Something went wrong" })
+
+        return sendResponse(res, 500, false, "Internal Server Error", null, {
+            "statusCode": 500,
+            "code": "INTERNAL_SERVER_ERROR",
+            "details": "An unexpected error occurred. Please try again later."
+        })
     }
 }
 
@@ -33,7 +43,12 @@ dataCtrl.editCategory = async (req, res) => {
     try {
         const { id } = req.params;
         if (!isValidObjectId(id)) {
-            return res.status(400).json({ msg: 'Invalid Id' })
+            return sendResponse(res, 200, false, "Invalid id", null, {
+                "statusCode": 400,
+                "code": "BAD_REQUEST",
+                "details": "Invalid id."
+            })
+
         }
 
         const { name } = req.body;
@@ -43,13 +58,22 @@ dataCtrl.editCategory = async (req, res) => {
         }, { new: true })
 
         if (!category) {
-            return res.status(404).json({ msg: 'Not found' })
+            return sendResponse(res, 200, false, "Not Found", null, {
+                "statusCode": 404,
+                "code": "NOT_FOUND",
+                "details": "Not Found."
+            })
+
         }
 
-        res.status(200).json({ msg: 'success', result: category })
+        sendResponse(res, 200, true, "success", { category }, null)
     } catch (error) {
         console.log(error)
-        res.status(500).json({ msg: "Something went wrong" })
+        return sendResponse(res, 500, false, "Internal Server Error", null, {
+            "statusCode": 500,
+            "code": "INTERNAL_SERVER_ERROR",
+            "details": "An unexpected error occurred. Please try again later."
+        })
     }
 }
 
@@ -57,19 +81,32 @@ dataCtrl.getCategory = async (req, res) => {
     try {
         const { id } = req.params;
         if (!isValidObjectId(id)) {
-            return res.status(400).json({ msg: 'Invalid Id' })
+            return sendResponse(res, 200, false, "Invalid id", null, {
+                "statusCode": 400,
+                "code": "BAD_REQUEST",
+                "details": "Invalid id."
+            })
+
         }
 
         const category = await Category.findById(id)
 
         if (!category) {
-            return res.status(404).json({ msg: 'Not found' })
+            return sendResponse(res, 200, false, "Not Found", null, {
+                "statusCode": 404,
+                "code": "NOT_FOUND",
+                "details": "Not Found."
+            })
         }
 
-        res.status(200).json({ msg: 'success', result: category })
+        sendResponse(res, 200, true, "success", { category }, null)
     } catch (error) {
         console.log(error)
-        res.status(500).json({ msg: "Something went wrong" })
+        return sendResponse(res, 500, false, "Internal Server Error", null, {
+            "statusCode": 500,
+            "code": "INTERNAL_SERVER_ERROR",
+            "details": "An unexpected error occurred. Please try again later."
+        })
     }
 }
 
@@ -78,19 +115,32 @@ dataCtrl.deleteCategory = async (req, res) => {
     try {
         const { id } = req.params;
         if (!isValidObjectId(id)) {
-            return res.status(400).json({ msg: 'Invalid Id' })
+            return sendResponse(res, 200, false, "Invalid id", null, {
+                "statusCode": 400,
+                "code": "BAD_REQUEST",
+                "details": "Invalid id."
+            })
         }
 
         const category = await Category.findByIdAndDelete(id)
 
         if (!category) {
-            return res.status(404).json({ msg: 'Not found' })
+            return sendResponse(res, 200, false, "Not Found", null, {
+                "statusCode": 404,
+                "code": "NOT_FOUND",
+                "details": "Not Found."
+            })
         }
 
-        res.status(200).json({ msg: 'success' })
+        sendResponse(res, 200, true, "success", null, null)
+
     } catch (error) {
         console.log(error)
-        res.status(500).json({ msg: "Something went wrong" })
+        return sendResponse(res, 500, false, "Internal Server Error", null, {
+            "statusCode": 500,
+            "code": "INTERNAL_SERVER_ERROR",
+            "details": "An unexpected error occurred. Please try again later."
+        })
     }
 }
 
@@ -115,11 +165,14 @@ dataCtrl.getManyCategories = async (req, res) => {
             .skip((page - 1) * entries)
             .limit(entries)
 
-        res.status(200).json({ msg: 'success', result: categories })
-
+        sendResponse(res, 200, true, "success", { categories }, null)
     } catch (error) {
         console.error(error)
-        res.status(500).json({ msg: "Internal Server Error" })
+        return sendResponse(res, 500, false, "Internal Server Error", null, {
+            "statusCode": 500,
+            "code": "INTERNAL_SERVER_ERROR",
+            "details": "An unexpected error occurred. Please try again later."
+        })
     }
 }
 
