@@ -26,12 +26,20 @@ txnCtrl.createPaymentIn = async (req, res) => {
         } = req.body
 
         if (!(project && isValidObjectId(project))) {
-            return res.status(400).json({ msg: 'Invalid Data' })
+            return sendResponse(res, 200, false, "Invalid data", null, {
+                "statusCode": 400,
+                "code": "BAD_REQUEST",
+                "details": "Invalid data."
+            })
         }
 
         const existingProject = await Project.findById(project);
         if (!existingProject) {
-            return res.status(400).json({ msg: 'Invalid Project' })
+            return sendResponse(res, 200, false, "Invalid project", null, {
+                "statusCode": 400,
+                "code": "BAD_REQUEST",
+                "details": "Invalid project."
+            })
         }
 
         const createObj = {
@@ -42,17 +50,25 @@ txnCtrl.createPaymentIn = async (req, res) => {
         const paymentIn = await PaymentIn.create(createObj);
 
         if (!paymentIn) {
-            return res.status(500).json({ msg: 'Unable to create' })
+            return sendResponse(res, 200, false, "Unable to create", null, {
+                "statusCode": 500,
+                "code": "INTERNAL_SERVER_ERROR",
+                "details": "An unexpected error occurred. Please try again later."
+            })
         }
 
         if (!existingProject?.parties?.includes(mongoose.Types.ObjectId(party))) {
             await Project.findByIdAndUpdate(project, { $push: { parties: mongoose.Types.ObjectId(party) } })
         }
 
-        res.status(200).json({ msg: 'success', result: paymentIn })
+        return sendResponse(res, 200, true, "success", { result: paymentIn }, null)
     } catch (error) {
         console.error(error)
-        res.status(500).json({ msg: "Internal Server Error" })
+        return sendResponse(res, 500, false, "Internal Server Error", null, {
+            "statusCode": 500,
+            "code": "INTERNAL_SERVER_ERROR",
+            "details": "An unexpected error occurred. Please try again later."
+        })
 
     }
 }
@@ -78,14 +94,22 @@ txnCtrl.updatePaymentIn = async (req, res) => {
         }, { new: true })
 
         if (!paymentIn) {
-            return res.status(500).json({ msg: 'Unable to update' })
+            return sendResponse(res, 200, false, "Unable to update", null, {
+                "statusCode": 500,
+                "code": "INTERNAL_SERVER_ERROR",
+                "details": "An unexpected error occurred. Please try again later."
+            })
         }
 
-        res.status(200).json({ msg: 'success', result: paymentIn })
+        return sendResponse(res, 200, true, "success", { result: paymentIn }, null)
 
     } catch (error) {
         console.error(error)
-        res.status(500).json({ msg: "Internal Server Error" })
+        return sendResponse(res, 500, false, "Internal Server Error", null, {
+            "statusCode": 500,
+            "code": "INTERNAL_SERVER_ERROR",
+            "details": "An unexpected error occurred. Please try again later."
+        })
     }
 }
 
@@ -93,21 +117,35 @@ txnCtrl.updatePaymentIn = async (req, res) => {
 txnCtrl.getAPaymentIn = async (req, res) => {
     try {
         const { id } = req.params;
-        if (!isValidObjectId(id)) { return res.status(400).json({ msg: "Invalid Id" }) }
+        if (!isValidObjectId(id)) {
+            return sendResponse(res, 200, false, "Invalid id", null, {
+                "statusCode": 400,
+                "code": "BAD_REQUEST",
+                "details": "Invalid id."
+            })
+        }
 
         const paymentIn = await PaymentIn.findById(id)
             .populate('entryBy', '_id name')
             .populate('project', '_id site')
 
         if (!paymentIn) {
-            return res.status(404).json({ msg: "Not Found" })
+            return sendResponse(res, 200, false, "Not found", null, {
+                "statusCode": 404,
+                "code": "NOT_FOUND",
+                "details": "Not found."
+            })
         }
 
-        res.status(200).json({ msg: 'success', result: paymentIn })
+        return sendResponse(res, 200, true, "success", { result: paymentIn }, null)
 
     } catch (error) {
         console.error(error)
-        res.status(500).json({ msg: "Internal Server Error" })
+        return sendResponse(res, 500, false, "Internal Server Error", null, {
+            "statusCode": 500,
+            "code": "INTERNAL_SERVER_ERROR",
+            "details": "An unexpected error occurred. Please try again later."
+        })
     }
 }
 
@@ -115,19 +153,33 @@ txnCtrl.getAPaymentIn = async (req, res) => {
 txnCtrl.deleteAPaymentIn = async (req, res) => {
     try {
         const { id } = req.params;
-        if (!isValidObjectId(id)) { return res.status(400).json({ msg: "Invalid Id" }) }
+        if (!isValidObjectId(id)) {
+            return sendResponse(res, 200, false, "Invalid id", null, {
+                "statusCode": 400,
+                "code": "BAD_REQUEST",
+                "details": "Invalid id."
+            })
+        }
 
         const paymentIn = await PaymentIn.findByIdAndDelete(id)
 
         if (!paymentIn) {
-            return res.status(404).json({ msg: "Not Found" })
+            return sendResponse(res, 200, false, "Not found", null, {
+                "statusCode": 404,
+                "code": "NOT_FOUND",
+                "details": "Not found."
+            })
         }
 
-        res.status(200).json({ msg: 'success' })
+        return sendResponse(res, 200, true, "success", null, null)
 
     } catch (error) {
         console.error(error)
-        res.status(500).json({ msg: "Internal Server Error" })
+        return sendResponse(res, 500, false, "Internal Server Error", null, {
+            "statusCode": 500,
+            "code": "INTERNAL_SERVER_ERROR",
+            "details": "An unexpected error occurred. Please try again later."
+        })
     }
 }
 
@@ -138,7 +190,11 @@ txnCtrl.getManyPaymentIn = async (req, res) => {
         const { project } = req.query;
 
         if (!isValidObjectId(project)) {
-            return res.status(400).json({ msg: 'Invalid id' })
+            return sendResponse(res, 200, false, "Invalid id", null, {
+                "statusCode": 400,
+                "code": "BAD_REQUEST",
+                "details": "Invalid id."
+            })
         }
 
         // Paginators
@@ -170,10 +226,14 @@ txnCtrl.getManyPaymentIn = async (req, res) => {
             .skip((page - 1) * entries)
             .limit(entries)
 
-        res.status(200).json({ msg: 'success', result: paymentIns })
+        return sendResponse(res, 200, true, "success", { result: paymentIns }, null)
     } catch (error) {
         console.error(error)
-        res.status(500).json({ msg: "Internal Server Error" })
+        return sendResponse(res, 500, false, "Internal Server Error", null, {
+            "statusCode": 500,
+            "code": "INTERNAL_SERVER_ERROR",
+            "details": "An unexpected error occurred. Please try again later."
+        })
     }
 }
 
@@ -188,12 +248,20 @@ txnCtrl.createPaymentOut = async (req, res) => {
         } = req.body
 
         if (!(project && isValidObjectId(project))) {
-            return res.status(400).json({ msg: 'Invalid Data' })
+            return sendResponse(res, 200, false, "Invalid data", null, {
+                "statusCode": 400,
+                "code": "BAD_REQUEST",
+                "details": "Invalid data."
+            })
         }
 
         const existingProject = await Project.findById(project);
         if (!existingProject) {
-            return res.status(400).json({ msg: 'Invalid Project' })
+            return sendResponse(res, 200, false, "Invalid project", null, {
+                "statusCode": 400,
+                "code": "BAD_REQUEST",
+                "details": "Invalid project."
+            })
         }
 
         const createObj = {
@@ -204,17 +272,25 @@ txnCtrl.createPaymentOut = async (req, res) => {
         const paymentOut = await PaymentOut.create(createObj);
 
         if (!paymentOut) {
-            return res.status(500).json({ msg: 'Unable to create' })
+            return sendResponse(res, 200, false, "Unable to create", null, {
+                "statusCode": 500,
+                "code": "INTERNAL_SERVER_ERROR",
+                "details": "An unexpected error occurred. Please try again later."
+            })
         }
 
         if (!existingProject?.parties?.includes(mongoose.Types.ObjectId(party))) {
             await Project.findByIdAndUpdate(project, { $push: { parties: mongoose.Types.ObjectId(party) } })
         }
 
-        res.status(200).json({ msg: 'success', result: paymentOut })
+        return sendResponse(res, 200, true, "success", { result: paymentOut }, null)
     } catch (error) {
         console.error(error)
-        res.status(500).json({ msg: "Internal Server Error" })
+        return sendResponse(res, 500, false, "Internal Server Error", null, {
+            "statusCode": 500,
+            "code": "INTERNAL_SERVER_ERROR",
+            "details": "An unexpected error occurred. Please try again later."
+        })
 
     }
 }
@@ -240,14 +316,22 @@ txnCtrl.updatePaymentOut = async (req, res) => {
         }, { new: true })
 
         if (!paymentOut) {
-            return res.status(500).json({ msg: 'Unable to update' })
+            return sendResponse(res, 200, false, "Unable to update", null, {
+                "statusCode": 500,
+                "code": "INTERNAL_SERVER_ERROR",
+                "details": "An unexpected error occurred. Please try again later."
+            })
         }
 
-        res.status(200).json({ msg: 'success', result: paymentOut })
+        return sendResponse(res, 200, true, "success", { result: paymentOut }, null)
 
     } catch (error) {
         console.error(error)
-        res.status(500).json({ msg: "Internal Server Error" })
+        return sendResponse(res, 500, false, "Internal Server Error", null, {
+            "statusCode": 500,
+            "code": "INTERNAL_SERVER_ERROR",
+            "details": "An unexpected error occurred. Please try again later."
+        })
     }
 }
 
@@ -255,21 +339,35 @@ txnCtrl.updatePaymentOut = async (req, res) => {
 txnCtrl.getAPaymentOut = async (req, res) => {
     try {
         const { id } = req.params;
-        if (!isValidObjectId(id)) { return res.status(400).json({ msg: "Invalid Id" }) }
+        if (!isValidObjectId(id)) {
+            return sendResponse(res, 200, false, "Invalid id", null, {
+                "statusCode": 400,
+                "code": "BAD_REQUEST",
+                "details": "Invalid id."
+            })
+        }
 
         const paymentOut = await PaymentOut.findById(id)
             .populate('entryBy', '_id name')
             .populate('project', '_id site')
 
         if (!paymentOut) {
-            return res.status(404).json({ msg: "Not Found" })
+            return sendResponse(res, 200, false, "Not found", null, {
+                "statusCode": 404,
+                "code": "NOT_FOUND",
+                "details": "Not found."
+            })
         }
 
-        res.status(200).json({ msg: 'success', result: paymentOut })
+        return sendResponse(res, 200, true, "success", { result: paymentOut }, null)
 
     } catch (error) {
         console.error(error)
-        res.status(500).json({ msg: "Internal Server Error" })
+        return sendResponse(res, 500, false, "Internal Server Error", null, {
+            "statusCode": 500,
+            "code": "INTERNAL_SERVER_ERROR",
+            "details": "An unexpected error occurred. Please try again later."
+        })
     }
 }
 
@@ -277,19 +375,33 @@ txnCtrl.getAPaymentOut = async (req, res) => {
 txnCtrl.deleteAPaymentOut = async (req, res) => {
     try {
         const { id } = req.params;
-        if (!isValidObjectId(id)) { return res.status(400).json({ msg: "Invalid Id" }) }
+        if (!isValidObjectId(id)) {
+            return sendResponse(res, 200, false, "Invalid id", null, {
+                "statusCode": 400,
+                "code": "BAD_REQUEST",
+                "details": "Invalid id."
+            })
+        }
 
         const paymentOut = await PaymentOut.findByIdAndDelete(id)
 
         if (!paymentOut) {
-            return res.status(404).json({ msg: "Not Found" })
+            return sendResponse(res, 200, false, "Not found", null, {
+                "statusCode": 404,
+                "code": "NOT_FOUND",
+                "details": "Not found."
+            })
         }
 
-        res.status(200).json({ msg: 'success' })
+        return sendResponse(res, 200, true, "success", null, null)
 
     } catch (error) {
         console.error(error)
-        res.status(500).json({ msg: "Internal Server Error" })
+        return sendResponse(res, 500, false, "Internal Server Error", null, {
+            "statusCode": 500,
+            "code": "INTERNAL_SERVER_ERROR",
+            "details": "An unexpected error occurred. Please try again later."
+        })
     }
 }
 
@@ -300,7 +412,11 @@ txnCtrl.getManyPaymentOut = async (req, res) => {
         const { project } = req.query;
 
         if (!isValidObjectId(project)) {
-            return res.status(400).json({ msg: 'Invalid id' })
+            return sendResponse(res, 200, false, "Invalid id", null, {
+                "statusCode": 400,
+                "code": "BAD_REQUEST",
+                "details": "Invalid id."
+            })
         }
 
         // Paginators
@@ -332,10 +448,14 @@ txnCtrl.getManyPaymentOut = async (req, res) => {
             .skip((page - 1) * entries)
             .limit(entries)
 
-        res.status(200).json({ msg: 'success', result: paymentOuts })
+        return sendResponse(res, 200, true, "success", { result: paymentOuts }, null)
     } catch (error) {
         console.error(error)
-        res.status(500).json({ msg: "Internal Server Error" })
+        return sendResponse(res, 500, false, "Internal Server Error", null, {
+            "statusCode": 500,
+            "code": "INTERNAL_SERVER_ERROR",
+            "details": "An unexpected error occurred. Please try again later."
+        })
     }
 }
 
@@ -350,12 +470,20 @@ txnCtrl.createInvoice = async (req, res) => {
         } = req.body
 
         if (!(project && isValidObjectId(project))) {
-            return res.status(400).json({ msg: 'Invalid Data' })
+            return sendResponse(res, 200, false, "Invalid data", null, {
+                "statusCode": 400,
+                "code": "BAD_REQUEST",
+                "details": "Invalid data."
+            })
         }
 
         const existingProject = await Project.findById(project);
         if (!existingProject) {
-            return res.status(400).json({ msg: 'Invalid Project' })
+            return sendResponse(res, 200, false, "Invalid project", null, {
+                "statusCode": 400,
+                "code": "BAD_REQUEST",
+                "details": "Invalid project."
+            })
         }
 
         const createObj = {
@@ -366,17 +494,25 @@ txnCtrl.createInvoice = async (req, res) => {
         const invoice = await Invoice.create(createObj);
 
         if (!invoice) {
-            return res.status(500).json({ msg: 'Unable to create' })
+            return sendResponse(res, 200, false, "Unable to create", null, {
+                "statusCode": 500,
+                "code": "INTERNAL_SERVER_ERROR",
+                "details": "An unexpected error occurred. Please try again later."
+            })
         }
 
         if (!existingProject?.parties?.includes(mongoose.Types.ObjectId(party))) {
             await Project.findByIdAndUpdate(project, { $push: { parties: mongoose.Types.ObjectId(party) } })
         }
 
-        res.status(200).json({ msg: 'success', result: invoice })
+        return sendResponse(res, 200, true, "success", { result: invoice }, null)
     } catch (error) {
         console.error(error)
-        res.status(500).json({ msg: "Internal Server Error" })
+        return sendResponse(res, 500, false, "Internal Server Error", null, {
+            "statusCode": 500,
+            "code": "INTERNAL_SERVER_ERROR",
+            "details": "An unexpected error occurred. Please try again later."
+        })
 
     }
 }
@@ -403,14 +539,22 @@ txnCtrl.updateInvoice = async (req, res) => {
         }, { new: true })
 
         if (!invoice) {
-            return res.status(500).json({ msg: 'Unable to update' })
+            return sendResponse(res, 200, false, "Unable to update", null, {
+                "statusCode": 500,
+                "code": "INTERNAL_SERVER_ERROR",
+                "details": "An unexpected error occurred. Please try again later."
+            })
         }
 
-        res.status(200).json({ msg: 'success', result: invoice })
+        return sendResponse(res, 200, true, "success", { result: invoice }, null)
 
     } catch (error) {
         console.error(error)
-        res.status(500).json({ msg: "Internal Server Error" })
+        return sendResponse(res, 500, false, "Internal Server Error", null, {
+            "statusCode": 500,
+            "code": "INTERNAL_SERVER_ERROR",
+            "details": "An unexpected error occurred. Please try again later."
+        })
     }
 }
 
@@ -418,7 +562,13 @@ txnCtrl.updateInvoice = async (req, res) => {
 txnCtrl.getInvoice = async (req, res) => {
     try {
         const { id } = req.params;
-        if (!isValidObjectId(id)) { return res.status(400).json({ msg: "Invalid Id" }) }
+        if (!isValidObjectId(id)) {
+            return sendResponse(res, 200, false, "Invalid id", null, {
+                "statusCode": 400,
+                "code": "BAD_REQUEST",
+                "details": "Invalid id."
+            })
+        }
 
         const invoice = await Invoice.findById(id)
             .populate('party', '_id name')
@@ -428,33 +578,55 @@ txnCtrl.getInvoice = async (req, res) => {
             .populate('project', '_id site')
 
         if (!invoice) {
-            return res.status(404).json({ msg: "Not Found" })
+            return sendResponse(res, 200, false, "Not found", null, {
+                "statusCode": 404,
+                "code": "NOT_FOUND",
+                "details": "Not found."
+            })
         }
 
-        res.status(200).json({ msg: 'success', result: invoice })
+        return sendResponse(res, 200, true, "success", { result: invoice }, null)
 
     } catch (error) {
         console.error(error)
-        res.status(500).json({ msg: "Internal Server Error" })
+        return sendResponse(res, 500, false, "Internal Server Error", null, {
+            "statusCode": 500,
+            "code": "INTERNAL_SERVER_ERROR",
+            "details": "An unexpected error occurred. Please try again later."
+        })
     }
 }
 
 txnCtrl.deleteInvoice = async (req, res) => {
     try {
         const { id } = req.params;
-        if (!isValidObjectId(id)) { return res.status(400).json({ msg: "Invalid Id" }) }
+        if (!isValidObjectId(id)) {
+            return sendResponse(res, 200, false, "Invalid id", null, {
+                "statusCode": 400,
+                "code": "BAD_REQUEST",
+                "details": "Invalid id."
+            })
+        }
 
         const invoice = await Invoice.findByIdAndDelete(id)
 
         if (!invoice) {
-            return res.status(404).json({ msg: "Not Found" })
+            return sendResponse(res, 200, false, "Not found", null, {
+                "statusCode": 404,
+                "code": "NOT_FOUND",
+                "details": "Not found."
+            })
         }
 
-        res.status(200).json({ msg: 'success' })
+        return sendResponse(res, 200, true, "success", null, null)
 
     } catch (error) {
         console.error(error)
-        res.status(500).json({ msg: "Internal Server Error" })
+        return sendResponse(res, 500, false, "Internal Server Error", null, {
+            "statusCode": 500,
+            "code": "INTERNAL_SERVER_ERROR",
+            "details": "An unexpected error occurred. Please try again later."
+        })
     }
 }
 
@@ -464,7 +636,11 @@ txnCtrl.getManyInvoice = async (req, res) => {
         const { project } = req.query;
 
         if (!isValidObjectId(project)) {
-            return res.status(400).json({ msg: 'Invalid id' })
+            return sendResponse(res, 200, false, "Invalid id", null, {
+                "statusCode": 400,
+                "code": "BAD_REQUEST",
+                "details": "Invalid id."
+            })
         }
 
         // Paginators
@@ -497,10 +673,14 @@ txnCtrl.getManyInvoice = async (req, res) => {
             .skip((page - 1) * entries)
             .limit(entries)
 
-        res.status(200).json({ msg: 'success', result: invoices })
+        return sendResponse(res, 200, true, "success", { result: invoices }, null)
     } catch (error) {
         console.error(error)
-        res.status(500).json({ msg: "Internal Server Error" })
+        return sendResponse(res, 500, false, "Internal Server Error", null, {
+            "statusCode": 500,
+            "code": "INTERNAL_SERVER_ERROR",
+            "details": "An unexpected error occurred. Please try again later."
+        })
     }
 }
 
@@ -516,12 +696,20 @@ txnCtrl.createOtherExpense = async (req, res) => {
         } = req.body
 
         if (!(isValidObjectId(party) && isValidObjectId(project))) {
-            return res.status(400).json({ msg: 'Invalid Data' })
+            return sendResponse(res, 200, false, "Invalid data", null, {
+                "statusCode": 400,
+                "code": "BAD_REQUEST",
+                "details": "Invalid data."
+            })
         }
 
         const existingProject = await Project.findById(project);
         if (!existingProject) {
-            return res.status(400).json({ msg: 'Invalid Project' })
+            return sendResponse(res, 200, false, "Invalid project", null, {
+                "statusCode": 400,
+                "code": "BAD_REQUEST",
+                "details": "Invalid project."
+            })
         }
 
         const createObj = {
@@ -533,17 +721,25 @@ txnCtrl.createOtherExpense = async (req, res) => {
         const otherExpense = await OtherExpense.create(createObj);
 
         if (!otherExpense) {
-            return res.status(500).json({ msg: 'Unable to create' })
+            return sendResponse(res, 200, false, "Unable to create", null, {
+                "statusCode": 500,
+                "code": "INTERNAL_SERVER_ERROR",
+                "details": "An unexpected error occurred. Please try again later."
+            })
         }
 
         if (!existingProject?.parties?.includes(mongoose.Types.ObjectId(party))) {
             await Project.findByIdAndUpdate(project, { $push: { parties: mongoose.Types.ObjectId(party) } })
         }
 
-        res.status(200).json({ msg: 'success', result: otherExpense })
+        return sendResponse(res, 200, true, "success", { result: otherExpense }, null)
     } catch (error) {
         console.error(error)
-        res.status(500).json({ msg: "Internal Server Error" })
+        return sendResponse(res, 500, false, "Internal Server Error", null, {
+            "statusCode": 500,
+            "code": "INTERNAL_SERVER_ERROR",
+            "details": "An unexpected error occurred. Please try again later."
+        })
 
     }
 }
@@ -570,21 +766,35 @@ txnCtrl.updateOtherExpense = async (req, res) => {
         }, { new: true })
 
         if (!otherExpense) {
-            return res.status(500).json({ msg: 'Unable to update' })
+            return sendResponse(res, 200, false, "Unable to update", null, {
+                "statusCode": 500,
+                "code": "INTERNAL_SERVER_ERROR",
+                "details": "An unexpected error occurred. Please try again later."
+            })
         }
 
-        res.status(200).json({ msg: 'success', result: otherExpense })
+        return sendResponse(res, 200, true, "success", { result: otherExpense }, null)
 
     } catch (error) {
         console.error(error)
-        res.status(500).json({ msg: "Internal Server Error" })
+        return sendResponse(res, 500, false, "Internal Server Error", null, {
+            "statusCode": 500,
+            "code": "INTERNAL_SERVER_ERROR",
+            "details": "An unexpected error occurred. Please try again later."
+        })
     }
 }
 
 txnCtrl.getOtherExpense = async (req, res) => {
     try {
         const { id } = req.params;
-        if (!isValidObjectId(id)) { return res.status(400).json({ msg: "Invalid Id" }) }
+        if (!isValidObjectId(id)) {
+            return sendResponse(res, 200, false, "Invalid id", null, {
+                "statusCode": 400,
+                "code": "BAD_REQUEST",
+                "details": "Invalid id."
+            })
+        }
 
         const otherExpense = await OtherExpense.findById(id)
             .populate('party', '_id name')
@@ -592,14 +802,22 @@ txnCtrl.getOtherExpense = async (req, res) => {
             .populate('project', '_id site')
 
         if (!otherExpense) {
-            return res.status(404).json({ msg: "Not Found" })
+            return sendResponse(res, 200, false, "Not found", null, {
+                "statusCode": 404,
+                "code": "NOT_FOUND",
+                "details": "Not found."
+            })
         }
 
-        res.status(200).json({ msg: 'success', result: otherExpense })
+        return sendResponse(res, 200, true, "success", { result: otherExpense }, null)
 
     } catch (error) {
         console.error(error)
-        res.status(500).json({ msg: "Internal Server Error" })
+        return sendResponse(res, 500, false, "Internal Server Error", null, {
+            "statusCode": 500,
+            "code": "INTERNAL_SERVER_ERROR",
+            "details": "An unexpected error occurred. Please try again later."
+        })
     }
 }
 
@@ -607,19 +825,33 @@ txnCtrl.getOtherExpense = async (req, res) => {
 txnCtrl.deleteOtherExpense = async (req, res) => {
     try {
         const { id } = req.params;
-        if (!isValidObjectId(id)) { return res.status(400).json({ msg: "Invalid Id" }) }
+        if (!isValidObjectId(id)) {
+            return sendResponse(res, 200, false, "Invalid id", null, {
+                "statusCode": 400,
+                "code": "BAD_REQUEST",
+                "details": "Invalid id."
+            })
+        }
 
         const otherExpense = await OtherExpense.findByIdAndDelete(id)
 
         if (!otherExpense) {
-            return res.status(404).json({ msg: "Not Found" })
+            return sendResponse(res, 200, false, "Not found", null, {
+                "statusCode": 404,
+                "code": "NOT_FOUND",
+                "details": "Not found."
+            })
         }
 
-        res.status(200).json({ msg: 'success' })
+        return sendResponse(res, 200, true, "success", null, null)
 
     } catch (error) {
         console.error(error)
-        res.status(500).json({ msg: "Internal Server Error" })
+        return sendResponse(res, 500, false, "Internal Server Error", null, {
+            "statusCode": 500,
+            "code": "INTERNAL_SERVER_ERROR",
+            "details": "An unexpected error occurred. Please try again later."
+        })
     }
 }
 
@@ -629,7 +861,11 @@ txnCtrl.getManyOtherExpense = async (req, res) => {
         const { project } = req.query;
 
         if (!isValidObjectId(project)) {
-            return res.status(400).json({ msg: 'Invalid id' })
+            return sendResponse(res, 200, false, "Invalid id", null, {
+                "statusCode": 400,
+                "code": "BAD_REQUEST",
+                "details": "Invalid id."
+            })
         }
 
         // Paginators
@@ -660,10 +896,14 @@ txnCtrl.getManyOtherExpense = async (req, res) => {
             .skip((page - 1) * entries)
             .limit(entries)
 
-        res.status(200).json({ msg: 'success', result: otherExpenses })
+        return sendResponse(res, 200, true, "success", { result: otherExpenses }, null)
     } catch (error) {
         console.error(error)
-        res.status(500).json({ msg: "Internal Server Error" })
+        return sendResponse(res, 500, false, "Internal Server Error", null, {
+            "statusCode": 500,
+            "code": "INTERNAL_SERVER_ERROR",
+            "details": "An unexpected error occurred. Please try again later."
+        })
     }
 }
 
@@ -679,12 +919,20 @@ txnCtrl.createMaterialReturn = async (req, res) => {
         let { materials } = req.body;
 
         if (!(project && isValidObjectId(project))) {
-            return res.status(400).json({ msg: 'Invalid Data' })
+            return sendResponse(res, 200, false, "Invalid data", null, {
+                "statusCode": 400,
+                "code": "BAD_REQUEST",
+                "details": "Invalid data."
+            })
         }
 
         const existingProject = await Project.findById(project);
         if (!existingProject) {
-            return res.status(400).json({ msg: 'Invalid Project' })
+            return sendResponse(res, 200, false, "Invalid project", null, {
+                "statusCode": 400,
+                "code": "BAD_REQUEST",
+                "details": "Invalid project."
+            })
         }
 
         materials = materials?.filter((item, i) => isValidObjectId(item.material))
@@ -698,17 +946,25 @@ txnCtrl.createMaterialReturn = async (req, res) => {
         const materialReturn = await MaterialReturn.create(createObj);
 
         if (!materialReturn) {
-            return res.status(500).json({ msg: 'Unable to create' })
+            return sendResponse(res, 200, false, "Unable to create", null, {
+                "statusCode": 500,
+                "code": "INTERNAL_SERVER_ERROR",
+                "details": "An unexpected error occurred. Please try again later."
+            })
         }
 
         if (!existingProject?.parties?.includes(mongoose.Types.ObjectId(party))) {
             await Project.findByIdAndUpdate(project, { $push: { parties: mongoose.Types.ObjectId(party) } })
         }
 
-        res.status(200).json({ msg: 'success', result: materialReturn })
+        return sendResponse(res, 200, true, "success", { result: materialReturn }, null)
     } catch (error) {
         console.error(error)
-        res.status(500).json({ msg: "Internal Server Error" })
+        return sendResponse(res, 500, false, "Internal Server Error", null, {
+            "statusCode": 500,
+            "code": "INTERNAL_SERVER_ERROR",
+            "details": "An unexpected error occurred. Please try again later."
+        })
     }
 }
 
@@ -738,13 +994,21 @@ txnCtrl.updateMaterialReturn = async (req, res) => {
         }, { new: true })
 
         if (!materialReturn) {
-            return res.status(500).json({ msg: 'Unable to update' })
+            return sendResponse(res, 200, false, "Unable to update", null, {
+                "statusCode": 500,
+                "code": "INTERNAL_SERVER_ERROR",
+                "details": "An unexpected error occurred. Please try again later."
+            })
         }
 
-        res.status(200).json({ msg: 'success', result: materialReturn })
+        return sendResponse(res, 200, true, "success", { result: materialReturn }, null)
     } catch (error) {
         console.error(error)
-        res.status(500).json({ msg: "Internal Server Error" })
+        return sendResponse(res, 500, false, "Internal Server Error", null, {
+            "statusCode": 500,
+            "code": "INTERNAL_SERVER_ERROR",
+            "details": "An unexpected error occurred. Please try again later."
+        })
     }
 }
 
@@ -752,7 +1016,13 @@ txnCtrl.updateMaterialReturn = async (req, res) => {
 txnCtrl.getMaterialReturn = async (req, res) => {
     try {
         const { id } = req.params;
-        if (!isValidObjectId(id)) { return res.status(400).json({ msg: "Invalid Id" }) }
+        if (!isValidObjectId(id)) {
+            return sendResponse(res, 200, false, "Invalid id", null, {
+                "statusCode": 400,
+                "code": "BAD_REQUEST",
+                "details": "Invalid id."
+            })
+        }
 
         const materialReturn = await MaterialReturn.findById(id)
             .populate('materials.material')
@@ -760,14 +1030,22 @@ txnCtrl.getMaterialReturn = async (req, res) => {
             .populate('project', '_id site')
 
         if (!materialReturn) {
-            return res.status(404).json({ msg: "Not Found" })
+            return sendResponse(res, 200, false, "Not found", null, {
+                "statusCode": 404,
+                "code": "NOT_FOUND",
+                "details": "Not found."
+            })
         }
 
-        res.status(200).json({ msg: 'success', result: materialReturn })
+        return sendResponse(res, 200, true, "success", { result: materialReturn }, null)
 
     } catch (error) {
         console.error(error)
-        res.status(500).json({ msg: "Internal Server Error" })
+        return sendResponse(res, 500, false, "Internal Server Error", null, {
+            "statusCode": 500,
+            "code": "INTERNAL_SERVER_ERROR",
+            "details": "An unexpected error occurred. Please try again later."
+        })
     }
 }
 
@@ -775,18 +1053,32 @@ txnCtrl.getMaterialReturn = async (req, res) => {
 txnCtrl.deleteMaterialReturn = async (req, res) => {
     try {
         const { id } = req.params;
-        if (!isValidObjectId(id)) { return res.status(400).json({ msg: "Invalid Id" }) }
+        if (!isValidObjectId(id)) {
+            return sendResponse(res, 200, false, "Invalid id", null, {
+                "statusCode": 400,
+                "code": "BAD_REQUEST",
+                "details": "Invalid id."
+            })
+        }
 
         const materialReturn = await MaterialReturn.findByIdAndDelete(id)
 
         if (!materialReturn) {
-            return res.status(404).json({ msg: "Not Found" })
+            return sendResponse(res, 200, false, "Not found", null, {
+                "statusCode": 404,
+                "code": "NOT_FOUND",
+                "details": "Not found."
+            })
         }
 
-        res.status(200).json({ msg: 'success' })
+        return sendResponse(res, 200, true, "success", null, null)
     } catch (error) {
         console.error(error)
-        res.status(500).json({ msg: "Internal Server Error" })
+        return sendResponse(res, 500, false, "Internal Server Error", null, {
+            "statusCode": 500,
+            "code": "INTERNAL_SERVER_ERROR",
+            "details": "An unexpected error occurred. Please try again later."
+        })
     }
 }
 
@@ -796,7 +1088,11 @@ txnCtrl.getManyMaterialReturn = async (req, res) => {
         const { project } = req.query;
 
         if (!isValidObjectId(project)) {
-            return res.status(400).json({ msg: 'Invalid id' })
+            return sendResponse(res, 200, false, "Invalid id", null, {
+                "statusCode": 400,
+                "code": "BAD_REQUEST",
+                "details": "Invalid id."
+            })
         }
 
         const filterFirst = { project }
@@ -874,10 +1170,14 @@ txnCtrl.getManyMaterialReturn = async (req, res) => {
 
         const materialReturns = await MaterialReturn.aggregate(pipeline).exec();
 
-        res.status(200).json({ msg: 'success', result: materialReturns })
+        return sendResponse(res, 200, true, "success", { result: materialReturns }, null)
     } catch (error) {
         console.error(error)
-        res.status(500).json({ msg: "Internal Server Error" })
+        return sendResponse(res, 500, false, "Internal Server Error", null, {
+            "statusCode": 500,
+            "code": "INTERNAL_SERVER_ERROR",
+            "details": "An unexpected error occurred. Please try again later."
+        })
     }
 }
 
@@ -894,12 +1194,20 @@ txnCtrl.createMaterialTransfer = async (req, res) => {
         let { materials } = req.body;
 
         if (!(isValidObjectId(toProject) && isValidObjectId(project))) {
-            return res.status(400).json({ msg: 'Invalid Data' })
+            return sendResponse(res, 200, false, "Invalid data", null, {
+                "statusCode": 400,
+                "code": "BAD_REQUEST",
+                "details": "Invalid data."
+            })
         }
 
         const existingProject = await Project.findById(project);
         if (!existingProject) {
-            return res.status(400).json({ msg: 'Invalid Project' })
+            return sendResponse(res, 200, false, "Invalid project", null, {
+                "statusCode": 400,
+                "code": "BAD_REQUEST",
+                "details": "Invalid project."
+            })
         }
 
         materials = materials?.filter((item, i) => isValidObjectId(item.material))
@@ -912,13 +1220,21 @@ txnCtrl.createMaterialTransfer = async (req, res) => {
         const materialTransfer = await MaterialTransfer.create(createObj);
 
         if (!materialTransfer) {
-            return res.status(500).json({ msg: 'Unable to create' })
+            return sendResponse(res, 200, false, "Unable to create", null, {
+                "statusCode": 500,
+                "code": "INTERNAL_SERVER_ERROR",
+                "details": "An unexpected error occurred. Please try again later."
+            })
         }
 
-        res.status(200).json({ msg: 'success', result: materialTransfer })
+        return sendResponse(res, 200, true, "success", { result: materialTransfer }, null)
     } catch (error) {
         console.error(error)
-        res.status(500).json({ msg: "Internal Server Error" })
+        return sendResponse(res, 500, false, "Internal Server Error", null, {
+            "statusCode": 500,
+            "code": "INTERNAL_SERVER_ERROR",
+            "details": "An unexpected error occurred. Please try again later."
+        })
     }
 }
 
@@ -948,20 +1264,34 @@ txnCtrl.updateMaterialTransfer = async (req, res) => {
         }, { new: true })
 
         if (!materialTransfer) {
-            return res.status(500).json({ msg: 'Unable to update' })
+            return sendResponse(res, 200, false, "Unable to update", null, {
+                "statusCode": 500,
+                "code": "INTERNAL_SERVER_ERROR",
+                "details": "An unexpected error occurred. Please try again later."
+            })
         }
 
-        res.status(200).json({ msg: 'success', result: materialTransfer })
+        return sendResponse(res, 200, true, "success", { result: materialTransfer }, null)
     } catch (error) {
         console.error(error)
-        res.status(500).json({ msg: "Internal Server Error" })
+        return sendResponse(res, 500, false, "Internal Server Error", null, {
+            "statusCode": 500,
+            "code": "INTERNAL_SERVER_ERROR",
+            "details": "An unexpected error occurred. Please try again later."
+        })
     }
 }
 
 txnCtrl.getMaterialTransfer = async (req, res) => {
     try {
         const { id } = req.params;
-        if (!isValidObjectId(id)) { return res.status(400).json({ msg: "Invalid Id" }) }
+        if (!isValidObjectId(id)) {
+            return sendResponse(res, 200, false, "Invalid id", null, {
+                "statusCode": 400,
+                "code": "BAD_REQUEST",
+                "details": "Invalid id."
+            })
+        }
 
         const materialTransfer = await MaterialTransfer.findById(id)
             .populate('materials.material')
@@ -969,14 +1299,22 @@ txnCtrl.getMaterialTransfer = async (req, res) => {
             .populate('project', '_id site')
 
         if (!materialTransfer) {
-            return res.status(404).json({ msg: "Not Found" })
+            return sendResponse(res, 200, false, "Not found", null, {
+                "statusCode": 404,
+                "code": "NOT_FOUND",
+                "details": "Not found."
+            })
         }
 
-        res.status(200).json({ msg: 'success', result: materialTransfer })
+        return sendResponse(res, 200, true, "success", { result: materialTransfer }, null)
 
     } catch (error) {
         console.error(error)
-        res.status(500).json({ msg: "Internal Server Error" })
+        return sendResponse(res, 500, false, "Internal Server Error", null, {
+            "statusCode": 500,
+            "code": "INTERNAL_SERVER_ERROR",
+            "details": "An unexpected error occurred. Please try again later."
+        })
     }
 }
 
@@ -984,18 +1322,32 @@ txnCtrl.getMaterialTransfer = async (req, res) => {
 txnCtrl.deleteMaterialTransfer = async (req, res) => {
     try {
         const { id } = req.params;
-        if (!isValidObjectId(id)) { return res.status(400).json({ msg: "Invalid Id" }) }
+        if (!isValidObjectId(id)) {
+            return sendResponse(res, 200, false, "Invalid id", null, {
+                "statusCode": 400,
+                "code": "BAD_REQUEST",
+                "details": "Invalid id."
+            })
+        }
 
         const materialTransfer = await MaterialTransfer.findByIdAndDelete(id)
 
         if (!materialTransfer) {
-            return res.status(404).json({ msg: "Not Found" })
+            return sendResponse(res, 200, false, "Not found", null, {
+                "statusCode": 404,
+                "code": "NOT_FOUND",
+                "details": "Not found."
+            })
         }
 
-        res.status(200).json({ msg: 'success' })
+        return sendResponse(res, 200, true, "success", null, null)
     } catch (error) {
         console.error(error)
-        res.status(500).json({ msg: "Internal Server Error" })
+        return sendResponse(res, 500, false, "Internal Server Error", null, {
+            "statusCode": 500,
+            "code": "INTERNAL_SERVER_ERROR",
+            "details": "An unexpected error occurred. Please try again later."
+        })
     }
 }
 
@@ -1005,7 +1357,11 @@ txnCtrl.getManyMaterialTransfer = async (req, res) => {
         const { project } = req.query;
 
         if (!isValidObjectId(project)) {
-            return res.status(400).json({ msg: 'Invalid id' })
+            return sendResponse(res, 200, false, "Invalid id", null, {
+                "statusCode": 400,
+                "code": "BAD_REQUEST",
+                "details": "Invalid id."
+            })
         }
 
         const filterFirst = { project }
@@ -1083,10 +1439,14 @@ txnCtrl.getManyMaterialTransfer = async (req, res) => {
 
         const materialTransfers = await MaterialTransfer.aggregate(pipeline).exec();
 
-        res.status(200).json({ msg: 'success', result: materialTransfers })
+        return sendResponse(res, 200, true, "success", { result: materialTransfers }, null)
     } catch (error) {
         console.error(error)
-        res.status(500).json({ msg: "Internal Server Error" })
+        return sendResponse(res, 500, false, "Internal Server Error", null, {
+            "statusCode": 500,
+            "code": "INTERNAL_SERVER_ERROR",
+            "details": "An unexpected error occurred. Please try again later."
+        })
     }
 }
 
@@ -1099,12 +1459,20 @@ txnCtrl.createPartyToParty = async (req, res) => {
         } = req.body;
 
         if (!(isValidObjectId(project) && isValidObjectId(from) && isValidObjectId(to))) {
-            return res.status(400).json({ msg: 'Invalid Data' })
+            return sendResponse(res, 200, false, "Invalid data", null, {
+                "statusCode": 400,
+                "code": "BAD_REQUEST",
+                "details": "Invalid data."
+            })
         }
 
         const existingProject = await Project.findById(project);
         if (!existingProject) {
-            return res.status(400).json({ msg: 'Invalid Project' })
+            return sendResponse(res, 200, false, "Invalid project", null, {
+                "statusCode": 400,
+                "code": "BAD_REQUEST",
+                "details": "Invalid project."
+            })
         }
 
         const createObj = {
@@ -1115,13 +1483,21 @@ txnCtrl.createPartyToParty = async (req, res) => {
         const result = await PartyToParty.create(createObj)
 
         if (!result) {
-            return res.status(500).json({ msg: 'Unable to create' })
+            return sendResponse(res, 200, false, "Unable to create", null, {
+                "statusCode": 500,
+                "code": "INTERNAL_SERVER_ERROR",
+                "details": "An unexpected error occurred. Please try again later."
+            })
         }
 
-        res.status(200).json({ msg: 'success', result })
+        return sendResponse(res, 200, true, "success", { result }, null)
     } catch (error) {
         console.error(error)
-        res.status(500).json({ msg: "Internal Server Error" })
+        return sendResponse(res, 500, false, "Internal Server Error", null, {
+            "statusCode": 500,
+            "code": "INTERNAL_SERVER_ERROR",
+            "details": "An unexpected error occurred. Please try again later."
+        })
     }
 }
 
@@ -1146,21 +1522,35 @@ txnCtrl.updatePartyToParty = async (req, res) => {
         }, { new: true })
 
         if (!partyToParty) {
-            return res.status(500).json({ msg: 'Unable to update' })
+            return sendResponse(res, 200, false, "Unable to update", null, {
+                "statusCode": 500,
+                "code": "INTERNAL_SERVER_ERROR",
+                "details": "An unexpected error occurred. Please try again later."
+            })
         }
 
-        res.status(200).json({ msg: 'success', result: partyToParty })
+        return sendResponse(res, 200, true, "success", { result: partyToParty }, null)
 
     } catch (error) {
         console.error(error)
-        res.status(500).json({ msg: "Internal Server Error" })
+        return sendResponse(res, 500, false, "Internal Server Error", null, {
+            "statusCode": 500,
+            "code": "INTERNAL_SERVER_ERROR",
+            "details": "An unexpected error occurred. Please try again later."
+        })
     }
 }
 
 txnCtrl.getPartyToParty = async (req, res) => {
     try {
         const { id } = req.params;
-        if (!isValidObjectId(id)) { return res.status(400).json({ msg: "Invalid Id" }) }
+        if (!isValidObjectId(id)) {
+            return sendResponse(res, 200, false, "Invalid id", null, {
+                "statusCode": 400,
+                "code": "BAD_REQUEST",
+                "details": "Invalid id."
+            })
+        }
 
         const partyToParty = await PartyToParty.findById(id)
             .populate('from', '_id name')
@@ -1171,14 +1561,22 @@ txnCtrl.getPartyToParty = async (req, res) => {
             .populate('project', '_id site')
 
         if (!partyToParty) {
-            return res.status(404).json({ msg: "Not Found" })
+            return sendResponse(res, 200, false, "Not found", null, {
+                "statusCode": 404,
+                "code": "NOT_FOUND",
+                "details": "Not found."
+            })
         }
 
-        res.status(200).json({ msg: 'success', result: partyToParty })
+        return sendResponse(res, 200, true, "success", { result: partyToParty }, null)
 
     } catch (error) {
         console.error(error)
-        res.status(500).json({ msg: "Internal Server Error" })
+        return sendResponse(res, 500, false, "Internal Server Error", null, {
+            "statusCode": 500,
+            "code": "INTERNAL_SERVER_ERROR",
+            "details": "An unexpected error occurred. Please try again later."
+        })
     }
 }
 
@@ -1186,19 +1584,33 @@ txnCtrl.getPartyToParty = async (req, res) => {
 txnCtrl.deletePartyToParty = async (req, res) => {
     try {
         const { id } = req.params;
-        if (!isValidObjectId(id)) { return res.status(400).json({ msg: "Invalid Id" }) }
+        if (!isValidObjectId(id)) {
+            return sendResponse(res, 200, false, "Invalid id", null, {
+                "statusCode": 400,
+                "code": "BAD_REQUEST",
+                "details": "Invalid id."
+            })
+        }
 
         const partyToParty = await PartyToParty.findByIdAndDelete(id)
 
         if (!partyToParty) {
-            return res.status(404).json({ msg: "Not Found" })
+            return sendResponse(res, 200, false, "Not found", null, {
+                "statusCode": 404,
+                "code": "NOT_FOUND",
+                "details": "Not found."
+            })
         }
 
-        res.status(200).json({ msg: 'success' })
+        return sendResponse(res, 200, true, "success", null, null)
 
     } catch (error) {
         console.error(error)
-        res.status(500).json({ msg: "Internal Server Error" })
+        return sendResponse(res, 500, false, "Internal Server Error", null, {
+            "statusCode": 500,
+            "code": "INTERNAL_SERVER_ERROR",
+            "details": "An unexpected error occurred. Please try again later."
+        })
     }
 }
 
@@ -1208,7 +1620,11 @@ txnCtrl.getManyPartyToParty = async (req, res) => {
         const { startDate, endDate, project } = req.query;
 
         if (!isValidObjectId(project)) {
-            return res.status(400).json({ msg: 'Invalid id' })
+            return sendResponse(res, 200, false, "Invalid id", null, {
+                "statusCode": 400,
+                "code": "BAD_REQUEST",
+                "details": "Invalid id."
+            })
         }
 
         // Paginators
@@ -1236,10 +1652,14 @@ txnCtrl.getManyPartyToParty = async (req, res) => {
             .skip((page - 1) * entries)
             .limit(entries)
 
-        res.status(200).json({ msg: 'success', result: partyToPartys })
+        return sendResponse(res, 200, true, "success", { result: partyToPartys }, null)
     } catch (error) {
         console.error(error)
-        res.status(500).json({ msg: "Internal Server Error" })
+        return sendResponse(res, 500, false, "Internal Server Error", null, {
+            "statusCode": 500,
+            "code": "INTERNAL_SERVER_ERROR",
+            "details": "An unexpected error occurred. Please try again later."
+        })
     }
 }
 
@@ -1254,12 +1674,20 @@ txnCtrl.createDebitNote = async (req, res) => {
         let { items } = req.body;
 
         if (!(isValidObjectId(party) && isValidObjectId(project))) {
-            return res.status(400).json({ msg: 'Invalid id' })
+            return sendResponse(res, 200, false, "Invalid id", null, {
+                "statusCode": 400,
+                "code": "BAD_REQUEST",
+                "details": "Invalid id."
+            })
         }
 
         const existingProject = await Project.findById(project);
         if (!existingProject) {
-            return res.status(400).json({ msg: 'Invalid Project' })
+            return sendResponse(res, 200, false, "Invalid project", null, {
+                "statusCode": 400,
+                "code": "BAD_REQUEST",
+                "details": "Invalid project."
+            })
         }
 
         const createObj = {
@@ -1276,17 +1704,25 @@ txnCtrl.createDebitNote = async (req, res) => {
         const result = await DebitNote.create(createObj);
 
         if (!result) {
-            return res.status(500).json({ msg: 'Unable to create' })
+            return sendResponse(res, 200, false, "Unable to create", null, {
+                "statusCode": 500,
+                "code": "INTERNAL_SERVER_ERROR",
+                "details": "An unexpected error occurred. Please try again later."
+            })
         }
 
         if (!existingProject?.parties?.includes(mongoose.Types.ObjectId(party))) {
             await Project.findByIdAndUpdate(project, { $push: { parties: mongoose.Types.ObjectId(party) } })
         }
 
-        res.status(200).json({ msg: 'success', result })
+        return sendResponse(res, 200, true, "success", { result }, null)
     } catch (error) {
         console.error(error)
-        res.status(500).json({ msg: "Internal Server Error" })
+        return sendResponse(res, 500, false, "Internal Server Error", null, {
+            "statusCode": 500,
+            "code": "INTERNAL_SERVER_ERROR",
+            "details": "An unexpected error occurred. Please try again later."
+        })
     }
 }
 
@@ -1311,21 +1747,35 @@ txnCtrl.updateDebitNote = async (req, res) => {
         }, { new: true })
 
         if (!debitNote) {
-            return res.status(500).json({ msg: 'Unable to update' })
+            return sendResponse(res, 200, false, "Unable to update", null, {
+                "statusCode": 500,
+                "code": "INTERNAL_SERVER_ERROR",
+                "details": "An unexpected error occurred. Please try again later."
+            })
         }
 
-        res.status(200).json({ msg: 'success', result: debitNote })
+        return sendResponse(res, 200, true, "success", { result: debitNote }, null)
 
     } catch (error) {
         console.error(error)
-        res.status(500).json({ msg: "Internal Server Error" })
+        return sendResponse(res, 500, false, "Internal Server Error", null, {
+            "statusCode": 500,
+            "code": "INTERNAL_SERVER_ERROR",
+            "details": "An unexpected error occurred. Please try again later."
+        })
     }
 }
 
 txnCtrl.getDebitNote = async (req, res) => {
     try {
         const { id } = req.params;
-        if (!isValidObjectId(id)) { return res.status(400).json({ msg: "Invalid Id" }) }
+        if (!isValidObjectId(id)) {
+            return sendResponse(res, 200, false, "Invalid id", null, {
+                "statusCode": 400,
+                "code": "BAD_REQUEST",
+                "details": "Invalid id."
+            })
+        }
 
         const debitNote = await DebitNote.findById(id)
             .populate('party', '_id name')
@@ -1334,33 +1784,55 @@ txnCtrl.getDebitNote = async (req, res) => {
             .populate('project', '_id site')
 
         if (!debitNote) {
-            return res.status(404).json({ msg: "Not Found" })
+            return sendResponse(res, 200, false, "Not found", null, {
+                "statusCode": 404,
+                "code": "NOT_FOUND",
+                "details": "Not found."
+            })
         }
 
-        res.status(200).json({ msg: 'success', result: debitNote })
+        return sendResponse(res, 200, true, "success", { result: debitNote }, null)
 
     } catch (error) {
         console.error(error)
-        res.status(500).json({ msg: "Internal Server Error" })
+        return sendResponse(res, 500, false, "Internal Server Error", null, {
+            "statusCode": 500,
+            "code": "INTERNAL_SERVER_ERROR",
+            "details": "An unexpected error occurred. Please try again later."
+        })
     }
 }
 
 txnCtrl.deleteDebitNote = async (req, res) => {
     try {
         const { id } = req.params;
-        if (!isValidObjectId(id)) { return res.status(400).json({ msg: "Invalid Id" }) }
+        if (!isValidObjectId(id)) {
+            return sendResponse(res, 200, false, "Invalid id", null, {
+                "statusCode": 400,
+                "code": "BAD_REQUEST",
+                "details": "Invalid id."
+            })
+        }
 
         const debitNote = await DebitNote.findByIdAndDelete(id)
 
         if (!debitNote) {
-            return res.status(404).json({ msg: "Not Found" })
+            return sendResponse(res, 200, false, "Not found", null, {
+                "statusCode": 404,
+                "code": "NOT_FOUND",
+                "details": "Not found."
+            })
         }
 
-        res.status(200).json({ msg: 'success' })
+        return sendResponse(res, 200, true, "success", null, null)
 
     } catch (error) {
         console.error(error)
-        res.status(500).json({ msg: "Internal Server Error" })
+        return sendResponse(res, 500, false, "Internal Server Error", null, {
+            "statusCode": 500,
+            "code": "INTERNAL_SERVER_ERROR",
+            "details": "An unexpected error occurred. Please try again later."
+        })
     }
 }
 
@@ -1370,7 +1842,11 @@ txnCtrl.getManyDebitNote = async (req, res) => {
         const { startDate, endDate, project } = req.query;
 
         if (!isValidObjectId(project)) {
-            return res.status(400).json({ msg: 'Invalid id' })
+            return sendResponse(res, 200, false, "Invalid id", null, {
+                "statusCode": 400,
+                "code": "BAD_REQUEST",
+                "details": "Invalid id."
+            })
         }
 
         // Paginators
@@ -1398,10 +1874,14 @@ txnCtrl.getManyDebitNote = async (req, res) => {
             .skip((page - 1) * entries)
             .limit(entries)
 
-        res.status(200).json({ msg: 'success', result: debitNotes })
+        return sendResponse(res, 200, true, "success", { result: debitNotes }, null)
     } catch (error) {
         console.error(error)
-        res.status(500).json({ msg: "Internal Server Error" })
+        return sendResponse(res, 500, false, "Internal Server Error", null, {
+            "statusCode": 500,
+            "code": "INTERNAL_SERVER_ERROR",
+            "details": "An unexpected error occurred. Please try again later."
+        })
     }
 }
 
@@ -1416,12 +1896,20 @@ txnCtrl.createIReceived = async (req, res) => {
         } = req.body;
 
         if (!(isValidObjectId(party) && isValidObjectId(entryBy) && isValidObjectId(project))) {
-            return res.status(400).json({ msg: 'Invalid id' })
+            return sendResponse(res, 200, false, "Invalid id", null, {
+                "statusCode": 400,
+                "code": "BAD_REQUEST",
+                "details": "Invalid id."
+            })
         }
 
         const existingProject = await Project.findById(project);
         if (!existingProject) {
-            return res.status(400).json({ msg: 'Invalid Project' })
+            return sendResponse(res, 200, false, "Invalid project", null, {
+                "statusCode": 400,
+                "code": "BAD_REQUEST",
+                "details": "Invalid project."
+            })
         }
 
         const createObj = {
@@ -1432,17 +1920,25 @@ txnCtrl.createIReceived = async (req, res) => {
         const result = await IReceived.create(createObj)
 
         if (!result) {
-            return res.status(500).json({ msg: 'Unable to create' })
+            return sendResponse(res, 200, false, "Unable to create", null, {
+                "statusCode": 500,
+                "code": "INTERNAL_SERVER_ERROR",
+                "details": "An unexpected error occurred. Please try again later."
+            })
         }
 
         if (!existingProject?.parties?.includes(mongoose.Types.ObjectId(party))) {
             await Project.findByIdAndUpdate(project, { $push: { parties: mongoose.Types.ObjectId(party) } })
         }
 
-        res.status(200).json({ msg: 'success', result })
+        return sendResponse(res, 200, true, "success", { result }, null)
     } catch (error) {
         console.error(error)
-        res.status(500).json({ msg: "Internal Server Error" })
+        return sendResponse(res, 500, false, "Internal Server Error", null, {
+            "statusCode": 500,
+            "code": "INTERNAL_SERVER_ERROR",
+            "details": "An unexpected error occurred. Please try again later."
+        })
     }
 }
 
@@ -1468,21 +1964,35 @@ txnCtrl.updateIReceived = async (req, res) => {
         }, { new: true })
 
         if (!iReceived) {
-            return res.status(500).json({ msg: 'Unable to update' })
+            return sendResponse(res, 200, false, "Unable to update", null, {
+                "statusCode": 500,
+                "code": "INTERNAL_SERVER_ERROR",
+                "details": "An unexpected error occurred. Please try again later."
+            })
         }
 
-        res.status(200).json({ msg: 'success', result: iReceived })
+        return sendResponse(res, 200, true, "success", { result: iReceived }, null)
 
     } catch (error) {
         console.error(error)
-        res.status(500).json({ msg: "Internal Server Error" })
+        return sendResponse(res, 500, false, "Internal Server Error", null, {
+            "statusCode": 500,
+            "code": "INTERNAL_SERVER_ERROR",
+            "details": "An unexpected error occurred. Please try again later."
+        })
     }
 }
 
 txnCtrl.getIReceived = async (req, res) => {
     try {
         const { id } = req.params;
-        if (!isValidObjectId(id)) { return res.status(400).json({ msg: "Invalid Id" }) }
+        if (!isValidObjectId(id)) {
+            return sendResponse(res, 200, false, "Invalid id", null, {
+                "statusCode": 400,
+                "code": "BAD_REQUEST",
+                "details": "Invalid id."
+            })
+        }
 
         const iReceived = await IReceived.findById(id)
             .populate('party', '_id name')
@@ -1490,33 +2000,55 @@ txnCtrl.getIReceived = async (req, res) => {
             .populate('project', '_id site')
 
         if (!iReceived) {
-            return res.status(404).json({ msg: "Not Found" })
+            return sendResponse(res, 200, false, "Not found", null, {
+                "statusCode": 404,
+                "code": "NOT_FOUND",
+                "details": "Not found."
+            })
         }
 
-        res.status(200).json({ msg: 'success', result: iReceived })
+        return sendResponse(res, 200, true, "success", { result: iReceived }, null)
 
     } catch (error) {
         console.error(error)
-        res.status(500).json({ msg: "Internal Server Error" })
+        return sendResponse(res, 500, false, "Internal Server Error", null, {
+            "statusCode": 500,
+            "code": "INTERNAL_SERVER_ERROR",
+            "details": "An unexpected error occurred. Please try again later."
+        })
     }
 }
 
 txnCtrl.deleteIReceived = async (req, res) => {
     try {
         const { id } = req.params;
-        if (!isValidObjectId(id)) { return res.status(400).json({ msg: "Invalid Id" }) }
+        if (!isValidObjectId(id)) {
+            return sendResponse(res, 200, false, "Invalid id", null, {
+                "statusCode": 400,
+                "code": "BAD_REQUEST",
+                "details": "Invalid id."
+            })
+        }
 
         const iReceived = await IReceived.findByIdAndDelete(id)
 
         if (!iReceived) {
-            return res.status(404).json({ msg: "Not Found" })
+            return sendResponse(res, 200, false, "Not found", null, {
+                "statusCode": 404,
+                "code": "NOT_FOUND",
+                "details": "Not found."
+            })
         }
 
-        res.status(200).json({ msg: 'success' })
+        return sendResponse(res, 200, true, "success", null, null)
 
     } catch (error) {
         console.error(error)
-        res.status(500).json({ msg: "Internal Server Error" })
+        return sendResponse(res, 500, false, "Internal Server Error", null, {
+            "statusCode": 500,
+            "code": "INTERNAL_SERVER_ERROR",
+            "details": "An unexpected error occurred. Please try again later."
+        })
     }
 }
 
@@ -1525,7 +2057,11 @@ txnCtrl.getManyIReceived = async (req, res) => {
         const { startDate, endDate, project } = req.query;
 
         if (!isValidObjectId(project)) {
-            return res.status(400).json({ msg: 'Invalid id' })
+            return sendResponse(res, 200, false, "Invalid id", null, {
+                "statusCode": 400,
+                "code": "BAD_REQUEST",
+                "details": "Invalid id."
+            })
         }
 
         // Paginators
@@ -1553,10 +2089,14 @@ txnCtrl.getManyIReceived = async (req, res) => {
             .skip((page - 1) * entries)
             .limit(entries)
 
-        res.status(200).json({ msg: 'success', result: iReceiveds })
+        return sendResponse(res, 200, true, "success", { result: iReceiveds }, null)
     } catch (error) {
         console.error(error)
-        res.status(500).json({ msg: "Internal Server Error" })
+        return sendResponse(res, 500, false, "Internal Server Error", null, {
+            "statusCode": 500,
+            "code": "INTERNAL_SERVER_ERROR",
+            "details": "An unexpected error occurred. Please try again later."
+        })
     }
 }
 
@@ -1571,12 +2111,20 @@ txnCtrl.createPartyPayment = async (req, res) => {
         } = req.body;
 
         if (!(isValidObjectId(party) && isValidObjectId(entryBy) && isValidObjectId(project))) {
-            return res.status(400).json({ msg: 'Invalid id' })
+            return sendResponse(res, 200, false, "Invalid id", null, {
+                "statusCode": 400,
+                "code": "BAD_REQUEST",
+                "details": "Invalid id."
+            })
         }
 
         const existingProject = await Project.findById(project);
         if (!existingProject) {
-            return res.status(400).json({ msg: 'Invalid Project' })
+            return sendResponse(res, 200, false, "Invalid project", null, {
+                "statusCode": 400,
+                "code": "BAD_REQUEST",
+                "details": "Invalid project."
+            })
         }
 
         const createObj = {
@@ -1587,17 +2135,25 @@ txnCtrl.createPartyPayment = async (req, res) => {
         const result = await PartyPayment.create(createObj)
 
         if (!result) {
-            return res.status(500).json({ msg: 'Unable to create' })
+            return sendResponse(res, 200, false, "Unable to create", null, {
+                "statusCode": 500,
+                "code": "INTERNAL_SERVER_ERROR",
+                "details": "An unexpected error occurred. Please try again later."
+            })
         }
 
         if (!existingProject?.parties?.includes(mongoose.Types.ObjectId(party))) {
             await Project.findByIdAndUpdate(project, { $push: { parties: mongoose.Types.ObjectId(party) } })
         }
 
-        res.status(200).json({ msg: 'success', result })
+        return sendResponse(res, 200, true, "success", { result }, null)
     } catch (error) {
         console.error(error)
-        res.status(500).json({ msg: "Internal Server Error" })
+        return sendResponse(res, 500, false, "Internal Server Error", null, {
+            "statusCode": 500,
+            "code": "INTERNAL_SERVER_ERROR",
+            "details": "An unexpected error occurred. Please try again later."
+        })
     }
 }
 
@@ -1623,21 +2179,35 @@ txnCtrl.updatePartyPayment = async (req, res) => {
         }, { new: true })
 
         if (!result) {
-            return res.status(500).json({ msg: 'Unable to update' })
+            return sendResponse(res, 200, false, "Unable to update", null, {
+                "statusCode": 500,
+                "code": "INTERNAL_SERVER_ERROR",
+                "details": "An unexpected error occurred. Please try again later."
+            })
         }
 
-        res.status(200).json({ msg: 'success', result })
+        return sendResponse(res, 200, true, "success", { result }, null)
 
     } catch (error) {
         console.error(error)
-        res.status(500).json({ msg: "Internal Server Error" })
+        return sendResponse(res, 500, false, "Internal Server Error", null, {
+            "statusCode": 500,
+            "code": "INTERNAL_SERVER_ERROR",
+            "details": "An unexpected error occurred. Please try again later."
+        })
     }
 }
 
 txnCtrl.getPartyPayment = async (req, res) => {
     try {
         const { id } = req.params;
-        if (!isValidObjectId(id)) { return res.status(400).json({ msg: "Invalid Id" }) }
+        if (!isValidObjectId(id)) {
+            return sendResponse(res, 200, false, "Invalid id", null, {
+                "statusCode": 400,
+                "code": "BAD_REQUEST",
+                "details": "Invalid id."
+            })
+        }
 
         const result = await PartyPayment.findById(id)
             .populate('party', '_id name')
@@ -1645,33 +2215,55 @@ txnCtrl.getPartyPayment = async (req, res) => {
             .populate('project', '_id site')
 
         if (!result) {
-            return res.status(404).json({ msg: "Not Found" })
+            return sendResponse(res, 200, false, "Not found", null, {
+                "statusCode": 404,
+                "code": "NOT_FOUND",
+                "details": "Not found."
+            })
         }
 
-        res.status(200).json({ msg: 'success', result })
+        return sendResponse(res, 200, true, "success", { result }, null)
 
     } catch (error) {
         console.error(error)
-        res.status(500).json({ msg: "Internal Server Error" })
+        return sendResponse(res, 500, false, "Internal Server Error", null, {
+            "statusCode": 500,
+            "code": "INTERNAL_SERVER_ERROR",
+            "details": "An unexpected error occurred. Please try again later."
+        })
     }
 }
 
 txnCtrl.deletePartyPayment = async (req, res) => {
     try {
         const { id } = req.params;
-        if (!isValidObjectId(id)) { return res.status(400).json({ msg: "Invalid Id" }) }
+        if (!isValidObjectId(id)) {
+            return sendResponse(res, 200, false, "Invalid id", null, {
+                "statusCode": 400,
+                "code": "BAD_REQUEST",
+                "details": "Invalid id."
+            })
+        }
 
         const result = await PartyPayment.findByIdAndDelete(id)
 
         if (!result) {
-            return res.status(404).json({ msg: "Not Found" })
+            return sendResponse(res, 200, false, "Not found", null, {
+                "statusCode": 404,
+                "code": "NOT_FOUND",
+                "details": "Not found."
+            })
         }
 
-        res.status(200).json({ msg: 'success' })
+        return sendResponse(res, 200, true, "success", null, null)
 
     } catch (error) {
         console.error(error)
-        res.status(500).json({ msg: "Internal Server Error" })
+        return sendResponse(res, 500, false, "Internal Server Error", null, {
+            "statusCode": 500,
+            "code": "INTERNAL_SERVER_ERROR",
+            "details": "An unexpected error occurred. Please try again later."
+        })
     }
 }
 
@@ -1680,7 +2272,11 @@ txnCtrl.getManyPartyPayment = async (req, res) => {
         const { startDate, endDate, project } = req.query;
 
         if (!isValidObjectId(project)) {
-            return res.status(400).json({ msg: 'Invalid id' })
+            return sendResponse(res, 200, false, "Invalid id", null, {
+                "statusCode": 400,
+                "code": "BAD_REQUEST",
+                "details": "Invalid id."
+            })
         }
 
         // Paginators
@@ -1708,10 +2304,14 @@ txnCtrl.getManyPartyPayment = async (req, res) => {
             .skip((page - 1) * entries)
             .limit(entries)
 
-        res.status(200).json({ msg: 'success', result })
+        return sendResponse(res, 200, true, "success", { result }, null)
     } catch (error) {
         console.error(error)
-        res.status(500).json({ msg: "Internal Server Error" })
+        return sendResponse(res, 500, false, "Internal Server Error", null, {
+            "statusCode": 500,
+            "code": "INTERNAL_SERVER_ERROR",
+            "details": "An unexpected error occurred. Please try again later."
+        })
     }
 }
 
@@ -1726,12 +2326,20 @@ txnCtrl.createSiteExpense = async (req, res) => {
         } = req.body;
 
         if (!(isValidObjectId(party) && isValidObjectId(entryBy) && isValidObjectId(project))) {
-            return res.status(400).json({ msg: 'Invalid id' })
+            return sendResponse(res, 200, false, "Invalid id", null, {
+                "statusCode": 400,
+                "code": "BAD_REQUEST",
+                "details": "Invalid id."
+            })
         }
 
         const existingProject = await Project.findById(project);
         if (!existingProject) {
-            return res.status(400).json({ msg: 'Invalid Project' })
+            return sendResponse(res, 200, false, "Invalid project", null, {
+                "statusCode": 400,
+                "code": "BAD_REQUEST",
+                "details": "Invalid project."
+            })
         }
 
         const createObj = {
@@ -1742,17 +2350,25 @@ txnCtrl.createSiteExpense = async (req, res) => {
         const result = await SiteExpense.create(createObj)
 
         if (!result) {
-            return res.status(500).json({ msg: 'Unable to create' })
+            return sendResponse(res, 200, false, "Unable to create", null, {
+                "statusCode": 500,
+                "code": "INTERNAL_SERVER_ERROR",
+                "details": "An unexpected error occurred. Please try again later."
+            })
         }
 
         if (!existingProject?.parties?.includes(mongoose.Types.ObjectId(party))) {
             await Project.findByIdAndUpdate(project, { $push: { parties: mongoose.Types.ObjectId(party) } })
         }
 
-        res.status(200).json({ msg: 'success', result })
+        return sendResponse(res, 200, true, "success", { result }, null)
     } catch (error) {
         console.error(error)
-        res.status(500).json({ msg: "Internal Server Error" })
+        return sendResponse(res, 500, false, "Internal Server Error", null, {
+            "statusCode": 500,
+            "code": "INTERNAL_SERVER_ERROR",
+            "details": "An unexpected error occurred. Please try again later."
+        })
     }
 }
 
@@ -1778,21 +2394,35 @@ txnCtrl.updateSiteExpense = async (req, res) => {
         }, { new: true })
 
         if (!result) {
-            return res.status(500).json({ msg: 'Unable to update' })
+            return sendResponse(res, 200, false, "Unable to update", null, {
+                "statusCode": 500,
+                "code": "INTERNAL_SERVER_ERROR",
+                "details": "An unexpected error occurred. Please try again later."
+            })
         }
 
-        res.status(200).json({ msg: 'success', result })
+        return sendResponse(res, 200, true, "success", { result }, null)
 
     } catch (error) {
         console.error(error)
-        res.status(500).json({ msg: "Internal Server Error" })
+        return sendResponse(res, 500, false, "Internal Server Error", null, {
+            "statusCode": 500,
+            "code": "INTERNAL_SERVER_ERROR",
+            "details": "An unexpected error occurred. Please try again later."
+        })
     }
 }
 
 txnCtrl.getSiteExpense = async (req, res) => {
     try {
         const { id } = req.params;
-        if (!isValidObjectId(id)) { return res.status(400).json({ msg: "Invalid Id" }) }
+        if (!isValidObjectId(id)) {
+            return sendResponse(res, 200, false, "Invalid id", null, {
+                "statusCode": 400,
+                "code": "BAD_REQUEST",
+                "details": "Invalid id."
+            })
+        }
 
         const result = await SiteExpense.findById(id)
             .populate('party', '_id name')
@@ -1800,33 +2430,55 @@ txnCtrl.getSiteExpense = async (req, res) => {
             .populate('project', '_id site')
 
         if (!result) {
-            return res.status(404).json({ msg: "Not Found" })
+            return sendResponse(res, 200, false, "Not found", null, {
+                "statusCode": 404,
+                "code": "NOT_FOUND",
+                "details": "Not found."
+            })
         }
 
-        res.status(200).json({ msg: 'success', result })
+        return sendResponse(res, 200, true, "success", { result }, null)
 
     } catch (error) {
         console.error(error)
-        res.status(500).json({ msg: "Internal Server Error" })
+        return sendResponse(res, 500, false, "Internal Server Error", null, {
+            "statusCode": 500,
+            "code": "INTERNAL_SERVER_ERROR",
+            "details": "An unexpected error occurred. Please try again later."
+        })
     }
 }
 
 txnCtrl.deleteSiteExpense = async (req, res) => {
     try {
         const { id } = req.params;
-        if (!isValidObjectId(id)) { return res.status(400).json({ msg: "Invalid Id" }) }
+        if (!isValidObjectId(id)) {
+            return sendResponse(res, 200, false, "Invalid id", null, {
+                "statusCode": 400,
+                "code": "BAD_REQUEST",
+                "details": "Invalid id."
+            })
+        }
 
         const result = await SiteExpense.findByIdAndDelete(id)
 
         if (!result) {
-            return res.status(404).json({ msg: "Not Found" })
+            return sendResponse(res, 200, false, "Not found", null, {
+                "statusCode": 404,
+                "code": "NOT_FOUND",
+                "details": "Not found."
+            })
         }
 
-        res.status(200).json({ msg: 'success' })
+        return sendResponse(res, 200, true, "success", null, null)
 
     } catch (error) {
         console.error(error)
-        res.status(500).json({ msg: "Internal Server Error" })
+        return sendResponse(res, 500, false, "Internal Server Error", null, {
+            "statusCode": 500,
+            "code": "INTERNAL_SERVER_ERROR",
+            "details": "An unexpected error occurred. Please try again later."
+        })
     }
 }
 
@@ -1835,7 +2487,11 @@ txnCtrl.getManySiteExpense = async (req, res) => {
         const { startDate, endDate, project } = req.query;
 
         if (!isValidObjectId(project)) {
-            return res.status(400).json({ msg: 'Invalid id' })
+            return sendResponse(res, 200, false, "Invalid id", null, {
+                "statusCode": 400,
+                "code": "BAD_REQUEST",
+                "details": "Invalid id."
+            })
         }
 
         // Paginators
@@ -1863,10 +2519,14 @@ txnCtrl.getManySiteExpense = async (req, res) => {
             .skip((page - 1) * entries)
             .limit(entries)
 
-        res.status(200).json({ msg: 'success', result })
+        return sendResponse(res, 200, true, "success", { result }, null)
     } catch (error) {
         console.error(error)
-        res.status(500).json({ msg: "Internal Server Error" })
+        return sendResponse(res, 500, false, "Internal Server Error", null, {
+            "statusCode": 500,
+            "code": "INTERNAL_SERVER_ERROR",
+            "details": "An unexpected error occurred. Please try again later."
+        })
     }
 }
 
@@ -1877,12 +2537,20 @@ txnCtrl.fetchAllTransactions = async (req, res) => {
         const { startDate, endDate, txnType } = req.query;
 
         if (!isValidObjectId(project)) {
-            return res.status(400).json({ msg: 'Invalid id' })
+            return sendResponse(res, 200, false, "Invalid id", null, {
+                "statusCode": 400,
+                "code": "BAD_REQUEST",
+                "details": "Invalid id."
+            })
         }
 
         const existingProject = await Project.findById(project);
         if (!existingProject) {
-            return res.status(400).json({ msg: 'Invalid Project' })
+            return sendResponse(res, 200, false, "Invalid project", null, {
+                "statusCode": 400,
+                "code": "BAD_REQUEST",
+                "details": "Invalid project."
+            })
         }
 
         const filters = { project }
@@ -1947,10 +2615,14 @@ txnCtrl.fetchAllTransactions = async (req, res) => {
 
         const result = await Promise.all(kinds.map(kind => kind.find(filters).sort({ createdAt: -1 })));
 
-        res.status(200).json({ msg: 'success', result: result.flat() })
+        return sendResponse(res, 200, true, "success", { result: result.flat() }, null)
     } catch (error) {
         console.error(error)
-        res.status(500).json({ msg: "Internal Server Error" })
+        return sendResponse(res, 500, false, "Internal Server Error", null, {
+            "statusCode": 500,
+            "code": "INTERNAL_SERVER_ERROR",
+            "details": "An unexpected error occurred. Please try again later."
+        })
     }
 }
 
