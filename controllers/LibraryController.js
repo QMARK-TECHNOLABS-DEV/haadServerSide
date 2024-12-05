@@ -394,8 +394,6 @@ libCtrl.deleteAMaterial = async (req, res) => {
         const material = await Material.findByIdAndDelete(id);
 
         if (!material) {
-            // return res.status(500).json({ msg: "Unable to delete Cost Code" })
-
             return sendResponse(res, 200, false, "Unable to delete", null, {
                 "statusCode": 500,
                 "code": "INTERNAL_SERVER_ERROR",
@@ -446,8 +444,6 @@ libCtrl.createWorkForce = async (req, res) => {
                 "details": "An unexpected error occurred. Please try again later."
             })
         }
-
-        // res.status(200).json({ msg: 'success', result: workForce })
 
         return sendResponse(res, 200, true, "success", { workForce }, null)
     } catch (error) {
@@ -634,7 +630,11 @@ libCtrl.createDeductionItem = async (req, res) => {
         return sendResponse(res, 200, true, "success", { deductionItem }, null)
     } catch (error) {
         console.log(error)
-        res.status(500).json({ msg: 'Internal Server Error' })
+        return sendResponse(res, 500, false, "Internal Server Error", null, {
+            "statusCode": 500,
+            "code": "INTERNAL_SERVER_ERROR",
+            "details": "An unexpected error occurred. Please try again later."
+        })
     }
 }
 
@@ -666,7 +666,11 @@ libCtrl.updateDeductionItem = async (req, res) => {
         return sendResponse(res, 200, true, "success", { deductionItem }, null)
     } catch (error) {
         console.log(error)
-        res.status(500).json({ msg: 'Internal Server Error' })
+        return sendResponse(res, 500, false, "Internal Server Error", null, {
+            "statusCode": 500,
+            "code": "INTERNAL_SERVER_ERROR",
+            "details": "An unexpected error occurred. Please try again later."
+        })
     }
 }
 
@@ -687,7 +691,11 @@ libCtrl.getADeductionItem = async (req, res) => {
         return sendResponse(res, 200, true, "success", { deductionItem }, null)
     } catch (error) {
         console.log(error)
-        res.status(500).json({ msg: 'Internal Server Error' })
+        return sendResponse(res, 500, false, "Internal Server Error", null, {
+            "statusCode": 500,
+            "code": "INTERNAL_SERVER_ERROR",
+            "details": "An unexpected error occurred. Please try again later."
+        })
     }
 }
 
@@ -708,7 +716,11 @@ libCtrl.deleteADeductionItem = async (req, res) => {
         return sendResponse(res, 200, true, "success", null, null)
     } catch (error) {
         console.log(error)
-        res.status(500).json({ msg: 'Internal Server Error' })
+        return sendResponse(res, 500, false, "Internal Server Error", null, {
+            "statusCode": 500,
+            "code": "INTERNAL_SERVER_ERROR",
+            "details": "An unexpected error occurred. Please try again later."
+        })
     }
 }
 

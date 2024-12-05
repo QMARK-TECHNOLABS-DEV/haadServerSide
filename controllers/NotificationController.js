@@ -46,7 +46,11 @@ notifyCtrl.saveFCMToken = async (req, res) => {
 
     } catch (error) {
         console.log(error);
-        res.status(500).json({ msg: 'Error saving token' });
+        return sendResponse(res, 500, false, "Error saving token", null, {
+            "statusCode": 500,
+            "code": "INTERNAL_SERVER_ERROR",
+            "details": "An unexpected error occurred. Please try again later."
+        })
     }
 };
 
@@ -262,7 +266,12 @@ notifyCtrl.alterReadStatus = async (req, res) => {
         return sendResponse(res, 200, true, "success", { notification: notifications }, null)
     } catch (error) {
         console.log(error)
-        res.status(500).json({ msg: 'Something went wrong' });
+
+        return sendResponse(res, 500, false, "Internal Server Error", null, {
+            "statusCode": 500,
+            "code": "INTERNAL_SERVER_ERROR",
+            "details": "An unexpected error occurred. Please try again later."
+        })
     }
 }
 

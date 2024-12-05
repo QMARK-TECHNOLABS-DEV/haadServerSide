@@ -1815,7 +1815,11 @@ projectCtrl.updateAttendance = async (req, res) => {
         }
 
         if (Object.keys(updateObj).length === 0) {
-            return res.status(400).json({ msg: 'No valid fields to update' });
+            return sendResponse(res, 200, false, "No valid fields to update", null, {
+                "statusCode": 400,
+                "code": "BAD_REQUEST",
+                "details": "No valid fields to update."
+            })
         }
 
         const attendance = await Attendance.findByIdAndUpdate(id, {
