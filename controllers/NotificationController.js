@@ -14,13 +14,22 @@ notifyCtrl.saveFCMToken = async (req, res) => {
         console.log(req.body);
 
         if (!token?.trim()) {
-            return res.status(400).json({ msg: "Invalid token" });
+            return sendResponse(res, 200, false, "Invalid token", null, {
+                "statusCode": 400,
+                "code": "BAD_REQUEST",
+                "details": "Invalid token."
+            })
+
         }
 
         const user = await User.findById(userId);
 
         if (!user) {
-            return res.status(404).json({ msg: "User not found" });
+            return sendResponse(res, 200, false, "Not found", null, {
+                "statusCode": 404,
+                "code": "NOT_FOUND",
+                "details": "Not found."
+            })
         }
 
 
@@ -33,7 +42,7 @@ notifyCtrl.saveFCMToken = async (req, res) => {
             await user.save();
         }
 
-        res.status(200).json({ msg: 'Success' });
+        return sendResponse(res, 200, true, "success", null, null)
 
     } catch (error) {
         console.log(error);
@@ -50,7 +59,12 @@ notifyCtrl.notificationSender = async (req, res) => {
         const user = await User.findById(userId);
 
         if (!user) {
-            return res.status(404).json({ msg: "User not found" });
+            return sendResponse(res, 200, false, "Not found", null, {
+                "statusCode": 404,
+                "code": "NOT_FOUND",
+                "details": "Not found."
+            })
+
         }
 
         const createObj = {
@@ -65,12 +79,24 @@ notifyCtrl.notificationSender = async (req, res) => {
 
         console.log({ 'saved notification': notification })
 
-        if (!notification) { return res.status(500).json({ msg: 'Failed to save notification' }); }
+        if (!notification) {
+            return sendResponse(res, 200, false, "Failed to save notification", null, {
+                "statusCode": 500,
+                "code": "INTERNAL_SERVER_ERROR",
+                "details": "An unexpected error occurred. Please try again later."
+            })
+            }
 
 
         // Live Notification sending part
         const tokens = user?.fcmTokens;
-        if (!(Array.isArray(tokens) && tokens?.length)) { return res.status(400).json({ msg: 'FCM Token not found' }); }
+        if (!(Array.isArray(tokens) && tokens?.length)) { 
+            return sendResponse(res, 200, false, "FCM Token Not found", null, {
+                "statusCode": 404,
+                "code": "NOT_FOUND",
+                "details": "FCM Token Not found."
+            })
+        }
 
         const payload = {
             notification: {
@@ -102,8 +128,11 @@ notifyCtrl.notificationSender = async (req, res) => {
 
     } catch (error) {
         console.log(error)
-        return res.status(500).json({ msg: 'Failed to sent Notification' });
-
+        return sendResponse(res, 500, false, "Failed to sent Notification", null, {
+            "statusCode": 500,
+            "code": "INTERNAL_SERVER_ERROR",
+            "details": "An unexpected error occurred. Please try again later."
+        })
     }
 }
 
@@ -111,23 +140,45 @@ notifyCtrl.notificationSender = async (req, res) => {
 notifyCtrl.getSingleNotification = async (req, res) => {
     try {
         const { id } = req.params;
-        if (!isValidObjectId(id)) return res.status(400).json({ msg: 'Invalid Id' })
+        if (!isValidObjectId(id)){
+            return sendResponse(res, 200, false, "Invalid id", null, {
+                "statusCode": 400,
+                "code": "BAD_REQUEST",
+                "details": "Invalid id."
+            })
+        }
 
         const notification = await Notification.findById(id)
 
-        if (!notification) { return res.status(404).json({ msg: 'Notification not found' }) }
+        if (!notification) { 
+            return sendResponse(res, 200, false, "Not found", null, {
+                "statusCode": 404,
+                "code": "NOT_FOUND",
+                "details": "Not found."
+            })
+        }
 
-        res.status(200).json({ notification, msg: 'success' })
+        return sendResponse(res, 200, true, "success", { notification }, null)
     } catch (error) {
         console.log(error)
-        res.status(500).json({ msg: 'Failed to fetch' });
+        return sendResponse(res, 500, false, "Internal Server Error", null, {
+            "statusCode": 500,
+            "code": "INTERNAL_SERVER_ERROR",
+            "details": "An unexpected error occurred. Please try again later."
+        });
     }
 }
 
 notifyCtrl.getUserNotifications = async (req, res) => {
     try {
         const { id } = req.params;
-        if (!isValidObjectId(id)) return res.status(400).json({ msg: 'Invalid Id' })
+        if (!isValidObjectId(id)){
+            return sendResponse(res, 200, false, "Invalid id", null, {
+               "statusCode": 400,
+               "code": "BAD_REQUEST",
+               "details": "Invalid id."
+           })
+        }
 
         const filters = { userId: id }
 
@@ -146,12 +197,16 @@ notifyCtrl.getUserNotifications = async (req, res) => {
             filters.notificationType = notificationType;
         }
 
-        const notifications = await Notification.find(filters)
+        const notification = await Notification.find(filters)
 
-        res.status(200).json({ notification: notifications, msg: 'success' })
+        return sendResponse(res, 200, true, "success", { notification }, null)
     } catch (error) {
         console.log(error)
-        res.status(500).json({ msg: 'Failed to fetch' });
+        return sendResponse(res, 500, false, "Internal Server Error", null, {
+            "statusCode": 500,
+            "code": "INTERNAL_SERVER_ERROR",
+            "details": "An unexpected error occurred. Please try again later."
+        });
     }
 }
 
@@ -159,12 +214,31 @@ notifyCtrl.alterReadStatus = async (req, res) => {
     try {
         const { selected, status, userId } = req.body;
 
-        if (!Array.isArray(selected)) { return res.status(400).json({ msg: 'Selected not an array' }) }
+        if (!Array.isArray(selected)) { 
+            return sendResponse(res, 200, false, "Selected is not an array", null, {
+                "statusCode": 400,
+                "code": "BAD_REQUEST",
+                "details": "Selected is not an array."
+            })
+        }
 
         const validArray = selected?.length && selected.every(item => isValidObjectId(item))
-        if (!validArray) { return res.status(400).json({ msg: 'Invalid Id/s' }) }
+        if (!validArray) { 
+            return sendResponse(res, 200, false, "Invalid Id/s", null, {
+                "statusCode": 400,
+                "code": "BAD_REQUEST",
+                "details": "Invalid Id/s."
+            })
 
-        if (!['read', 'unread']?.includes(status)) { return res.status(400).json({ msg: 'Invalid status' }) }
+        }
+
+        if (!['read', 'unread']?.includes(status)) { 
+            return sendResponse(res, 200, false, "Invalid status", null, {
+                "statusCode": 400,
+                "code": "BAD_REQUEST",
+                "details": "Invalid status."
+            })
+        }
 
         const filter = {}
         if (status === 'read') { filter.isRead = true }
@@ -175,11 +249,17 @@ notifyCtrl.alterReadStatus = async (req, res) => {
         )
 
         console.log({ updatedDocuments })
-        if (!updatedDocuments?.modifiedCount) { return res.status(409).json({ msg: 'Unable to update status' }) }
+        if (!updatedDocuments?.modifiedCount) { 
+            return sendResponse(res, 200, false, "Unable to update status", null, {
+                "statusCode": 409,
+                "code": "BAD_REQUEST",
+                "details": "Unable to update status."
+            })
+        }
 
         const notifications = await Notification.find({ userId })
 
-        res.status(200).json({ notification: notifications, msg: 'success' })
+        return sendResponse(res, 200, true, "success", { notification: notifications }, null)
     } catch (error) {
         console.log(error)
         res.status(500).json({ msg: 'Something went wrong' });
@@ -194,7 +274,11 @@ notifyCtrl.mutipleNotificationsSender = async (req, res) => {
         console.log(req.body);
 
         if (!Array.isArray(userIdList) || !userIdList.length) {
-            return res.status(400).json({ msg: "userIdList is required and should be a non-empty array" });
+            return sendResponse(res, 200, false, "userIdList is required", null, {
+                "statusCode": 400,
+                "code": "BAD_REQUEST",
+                "details": "userIdList is required and should be a non-empty array."
+            })
         }
 
         const users = await User.find({ _id: { $in: userIdList } })
@@ -258,14 +342,14 @@ notifyCtrl.mutipleNotificationsSender = async (req, res) => {
             console.log(`Failed to process notifications for user IDs: ${failedUsers.join(', ')}`);
         }
 
-        res.status(200).json({
-            msg: 'Notifications processed successfully',
-            failedUsers
-        });
-
+        return sendResponse(res, 200, true, "success", null, null)
     } catch (error) {
         console.log(error);
-        res.status(500).json({ msg: 'Failed to process notifications' });
+        return sendResponse(res, 500, false, "Failed to process notifications", null, {
+            "statusCode": 500,
+            "code": "INTERNAL_SERVER_ERROR",
+            "details": "An unexpected error occurred. Please try again later."
+        })
     }
 };
 
