@@ -15,7 +15,11 @@ partyCtrl.createIdentity = async (req, res) => {
         const { aadhaar, esi, uan, pan, party } = req.body;
 
         if (!aadhaar?.trim()) {
-            return res.status(400).json({ msg: "Invalid aadhaar" })
+            return sendResponse(res, 200, false, "Invalid aadhaar", null, {
+                "statusCode": 400,
+                "code": "BAD_REQUEST",
+                "details": "Invalid aadhaar."
+            })
         }
 
         const createObj = { aadhaar, esi, uan, pan };
@@ -23,7 +27,11 @@ partyCtrl.createIdentity = async (req, res) => {
         const identity = await Identity.create(createObj)
 
         if (!identity) {
-            return res.status(500).json({ msg: 'Unable to create identity' })
+            return sendResponse(res, 200, false, "Unable to create", null, {
+                "statusCode": 500,
+                "code": "INTERNAL_SERVER_ERROR",
+                "details": "An unexpected error occurred. Please try again later."
+            })
         }
 
         if (party && isValidObjectId(party)) {
@@ -32,11 +40,14 @@ partyCtrl.createIdentity = async (req, res) => {
             })
         }
 
-        res.status(200).json({ msg: 'success', result: identity })
-
+        return sendResponse(res, 200, true, "success", { result: identity }, null)
     } catch (error) {
         console.error(error)
-        res.status(500).json({ msg: "Internal Server Error" })
+        return sendResponse(res, 500, false, "Internal Server Error", null, {
+            "statusCode": 500,
+            "code": "INTERNAL_SERVER_ERROR",
+            "details": "An unexpected error occurred. Please try again later."
+        })
     }
 }
 
@@ -44,7 +55,13 @@ partyCtrl.createIdentity = async (req, res) => {
 partyCtrl.updateIdentity = async (req, res) => {
     try {
         const { id } = req.params;
-        if (!isValidObjectId(id)) { return res.status(400).json({ msg: "Invalid Id" }) }
+        if (!isValidObjectId(id)) {
+            return sendResponse(res, 200, false, "Invalid id", null, {
+                "statusCode": 400,
+                "code": "BAD_REQUEST",
+                "details": "Invalid id."
+            })
+        }
 
         const updateObj = {};
 
@@ -64,14 +81,21 @@ partyCtrl.updateIdentity = async (req, res) => {
         }, { new: true })
 
         if (!identity) {
-            return res.status(500).json({ msg: 'Unable to update identity' })
+            return sendResponse(res, 200, false, "Unable to update", null, {
+                "statusCode": 500,
+                "code": "INTERNAL_SERVER_ERROR",
+                "details": "An unexpected error occurred. Please try again later."
+            })
         }
 
-        res.status(200).json({ msg: 'success', result: identity })
-
+        return sendResponse(res, 200, true, "success", { result: identity }, null)
     } catch (error) {
         console.error(error)
-        res.status(500).json({ msg: "Internal Server Error" })
+        return sendResponse(res, 500, false, "Internal Server Error", null, {
+            "statusCode": 500,
+            "code": "INTERNAL_SERVER_ERROR",
+            "details": "An unexpected error occurred. Please try again later."
+        })
     }
 }
 
@@ -79,18 +103,32 @@ partyCtrl.updateIdentity = async (req, res) => {
 partyCtrl.getAnIdentity = async (req, res) => {
     try {
         const { id } = req.params;
-        if (!isValidObjectId(id)) { return res.status(400).json({ msg: "Invalid Id" }) }
+        if (!isValidObjectId(id)) {
+            return sendResponse(res, 200, false, "Invalid id", null, {
+                "statusCode": 400,
+                "code": "BAD_REQUEST",
+                "details": "Invalid id."
+            })
+        }
 
         const identity = await Identity.findById(id);
         if (!identity) {
-            return res.status(404).json({ msg: "identity Not Found" })
+            return sendResponse(res, 200, false, "Identity Not found", null, {
+                "statusCode": 404,
+                "code": "NOT_FOUND",
+                "details": "Identity Not found."
+            })
         }
 
-        res.status(200).json({ msg: 'success', result: identity })
+        return sendResponse(res, 200, true, "success", { result: identity }, null)
 
     } catch (error) {
         console.error(error)
-        res.status(500).json({ msg: "Internal Server Error" })
+        return sendResponse(res, 500, false, "Internal Server Error", null, {
+            "statusCode": 500,
+            "code": "INTERNAL_SERVER_ERROR",
+            "details": "An unexpected error occurred. Please try again later."
+        })
     }
 }
 
@@ -98,18 +136,32 @@ partyCtrl.getAnIdentity = async (req, res) => {
 partyCtrl.deleteAnIdentity = async (req, res) => {
     try {
         const { id } = req.params;
-        if (!isValidObjectId(id)) { return res.status(400).json({ msg: "Invalid Id" }) }
+        if (!isValidObjectId(id)) {
+            return sendResponse(res, 200, false, "Invalid id", null, {
+                "statusCode": 400,
+                "code": "BAD_REQUEST",
+                "details": "Invalid id."
+            })
+        }
 
         const identity = await Identity.findByIdAndDelete(id);
         if (!identity) {
-            return res.status(500).json({ msg: "Unable to delete identity" })
+            return sendResponse(res, 200, false, "Unable to delete", null, {
+                "statusCode": 500,
+                "code": "INTERNAL_SERVER_ERROR",
+                "details": "An unexpected error occurred. Please try again later."
+            })
         }
 
-        res.status(200).json({ msg: 'success' })
+        return sendResponse(res, 200, true, "success", null, null)
 
     } catch (error) {
         console.error(error)
-        res.status(500).json({ msg: "Internal Server Error" })
+        return sendResponse(res, 500, false, "Internal Server Error", null, {
+            "statusCode": 500,
+            "code": "INTERNAL_SERVER_ERROR",
+            "details": "An unexpected error occurred. Please try again later."
+        })
     }
 }
 
@@ -121,7 +173,11 @@ partyCtrl.createGst = async (req, res) => {
         const { number, businessName, state, billingAddress, party } = req.body;
 
         if (!number?.trim()) {
-            return res.status(400).json({ msg: "Invalid number" })
+            return sendResponse(res, 200, false, "Invalid number", null, {
+                "statusCode": 400,
+                "code": "BAD_REQUEST",
+                "details": "Invalid number."
+            })
         }
 
         const createObj = { number, businessName, state, billingAddress };
@@ -129,7 +185,11 @@ partyCtrl.createGst = async (req, res) => {
         const gst = await GST.create(createObj)
 
         if (!gst) {
-            return res.status(500).json({ msg: 'Unable to create gst' })
+            return sendResponse(res, 200, false, "Unable to create", null, {
+                "statusCode": 500,
+                "code": "INTERNAL_SERVER_ERROR",
+                "details": "An unexpected error occurred. Please try again later."
+            })
         }
 
         if (party && isValidObjectId(party)) {
@@ -138,12 +198,15 @@ partyCtrl.createGst = async (req, res) => {
             })
         }
 
-
-        res.status(200).json({ msg: 'success', result: gst })
+        return sendResponse(res, 200, true, "success", { result: gst }, null)
 
     } catch (error) {
         console.error(error)
-        res.status(500).json({ msg: "Internal Server Error" })
+        return sendResponse(res, 500, false, "Internal Server Error", null, {
+            "statusCode": 500,
+            "code": "INTERNAL_SERVER_ERROR",
+            "details": "An unexpected error occurred. Please try again later."
+        })
     }
 }
 
@@ -151,7 +214,13 @@ partyCtrl.createGst = async (req, res) => {
 partyCtrl.updateGst = async (req, res) => {
     try {
         const { id } = req.params;
-        if (!isValidObjectId(id)) { return res.status(400).json({ msg: "Invalid Id" }) }
+        if (!isValidObjectId(id)) {
+            return sendResponse(res, 200, false, "Invalid id", null, {
+                "statusCode": 400,
+                "code": "BAD_REQUEST",
+                "details": "Invalid id."
+            })
+        }
 
         const updateObj = {};
 
@@ -171,14 +240,22 @@ partyCtrl.updateGst = async (req, res) => {
         }, { new: true })
 
         if (!gst) {
-            return res.status(500).json({ msg: 'Unable to update gst' })
+            return sendResponse(res, 200, false, "Unable to update", null, {
+                "statusCode": 500,
+                "code": "INTERNAL_SERVER_ERROR",
+                "details": "An unexpected error occurred. Please try again later."
+            })
+
         }
 
-        res.status(200).json({ msg: 'success', result: gst })
-
+        return sendResponse(res, 200, true, "success", { result: gst }, null)
     } catch (error) {
         console.error(error)
-        res.status(500).json({ msg: "Internal Server Error" })
+        return sendResponse(res, 500, false, "Internal Server Error", null, {
+            "statusCode": 500,
+            "code": "INTERNAL_SERVER_ERROR",
+            "details": "An unexpected error occurred. Please try again later."
+        })
     }
 }
 
@@ -186,36 +263,63 @@ partyCtrl.updateGst = async (req, res) => {
 partyCtrl.getAGst = async (req, res) => {
     try {
         const { id } = req.params;
-        if (!isValidObjectId(id)) { return res.status(400).json({ msg: "Invalid Id" }) }
+        if (!isValidObjectId(id)) {
+            return sendResponse(res, 200, false, "Invalid id", null, {
+                "statusCode": 400,
+                "code": "BAD_REQUEST",
+                "details": "Invalid id."
+            })
+        }
 
         const gst = await GST.findById(id);
         if (!gst) {
-            return res.status(404).json({ msg: "gst Not Found" })
+            return sendResponse(res, 200, false, "Not found", null, {
+                "statusCode": 404,
+                "code": "NOT_FOUND",
+                "details": "Not found."
+            })
         }
 
-        res.status(200).json({ msg: 'success', result: gst })
-
+        return sendResponse(res, 200, true, "success", { result: gst }, null)
     } catch (error) {
         console.error(error)
-        res.status(500).json({ msg: "Internal Server Error" })
+        return sendResponse(res, 500, false, "Internal Server Error", null, {
+            "statusCode": 500,
+            "code": "INTERNAL_SERVER_ERROR",
+            "details": "An unexpected error occurred. Please try again later."
+        })
     }
 }
 
 partyCtrl.deleteGst = async (req, res) => {
     try {
         const { id } = req.params;
-        if (!isValidObjectId(id)) { return res.status(400).json({ msg: "Invalid Id" }) }
+        if (!isValidObjectId(id)) {
+            return sendResponse(res, 200, false, "Invalid id", null, {
+                "statusCode": 400,
+                "code": "BAD_REQUEST",
+                "details": "Invalid id."
+            })
+        }
 
         const gst = await GST.findByIdAndDelete(id);
         if (!gst) {
-            return res.status(500).json({ msg: "Unable to delete gst" })
+            return sendResponse(res, 200, false, "Not found", null, {
+                "statusCode": 404,
+                "code": "NOT_FOUND",
+                "details": "Not found."
+            })
         }
 
-        res.status(200).json({ msg: 'success' })
+        return sendResponse(res, 200, true, "success", null, null)
 
     } catch (error) {
         console.error(error)
-        res.status(500).json({ msg: "Internal Server Error" })
+        return sendResponse(res, 500, false, "Internal Server Error", null, {
+            "statusCode": 500,
+            "code": "INTERNAL_SERVER_ERROR",
+            "details": "An unexpected error occurred. Please try again later."
+        })
     }
 }
 
@@ -228,7 +332,11 @@ partyCtrl.createParty = async (req, res) => {
         // role field is to be added later while adding the party to a project
 
         if (!name?.trim()) {
-            return res.status(400).json({ msg: "Invalid name" })
+            return sendResponse(res, 200, false, "Invalid name", null, {
+                "statusCode": 400,
+                "code": "BAD_REQUEST",
+                "details": "Invalid name."
+            })
         }
 
         const partyTypes = ['client', 'staff', 'labour', 'investor',
@@ -236,13 +344,21 @@ partyCtrl.createParty = async (req, res) => {
             'sub contractor']
 
         if (!partyTypes.includes(type)) {
-            return res.status(400).json({ msg: "Invalid type" })
+            return sendResponse(res, 200, false, "Invalid type", null, {
+                "statusCode": 400,
+                "code": "BAD_REQUEST",
+                "details": "Invalid type."
+            })
         }
 
         const existingParty = await Party.findOne({ phone: phone }).lean();
 
         if (existingParty) {
-            return res.status(409).json({ msg: "Party with the phone number already exists" })
+            return sendResponse(res, 200, false, "Party with the phone number already exists", null, {
+                "statusCode": 409,
+                "code": "CONFLICT",
+                "details": "Party with the phone number already exists."
+            })
         }
 
         const createObj = { name, phone, type, image };
@@ -256,14 +372,21 @@ partyCtrl.createParty = async (req, res) => {
         const party = await Party.create(createObj)
 
         if (!party) {
-            return res.status(500).json({ msg: 'Unable to create party' })
+            return sendResponse(res, 200, false, "Unable to create", null, {
+                "statusCode": 500,
+                "code": "INTERNAL_SERVER_ERROR",
+                "details": "An unexpected error occurred. Please try again later."
+            })
         }
 
-        res.status(200).json({ msg: 'success', result: party })
-
+        return sendResponse(res, 200, true, "success", { result: party }, null)
     } catch (error) {
         console.error(error)
-        res.status(500).json({ msg: "Internal Server Error" })
+        return sendResponse(res, 500, false, "Internal Server Error", null, {
+            "statusCode": 500,
+            "code": "INTERNAL_SERVER_ERROR",
+            "details": "An unexpected error occurred. Please try again later."
+        })
     }
 }
 
@@ -271,7 +394,13 @@ partyCtrl.createParty = async (req, res) => {
 partyCtrl.updateParty = async (req, res) => {
     try {
         const { id } = req.params;
-        if (!isValidObjectId(id)) { return res.status(400).json({ msg: "Invalid Id" }) }
+        if (!isValidObjectId(id)) {
+            return sendResponse(res, 200, false, "Invalid id", null, {
+                "statusCode": 400,
+                "code": "BAD_REQUEST",
+                "details": "Invalid id."
+            })
+        }
 
         const updateObj = {};
 
@@ -291,14 +420,21 @@ partyCtrl.updateParty = async (req, res) => {
         }, { new: true })
 
         if (!updatedParty) {
-            return res.status(500).json({ msg: 'Unable to update party' })
+            return sendResponse(res, 200, false, "Unable to update", null, {
+                "statusCode": 500,
+                "code": "INTERNAL_SERVER_ERROR",
+                "details": "An unexpected error occurred. Please try again later."
+            })
         }
 
-        res.status(200).json({ msg: 'success', result: updatedParty })
-
+        return sendResponse(res, 200, true, "success", { result: updatedParty }, null)
     } catch (error) {
         console.error(error)
-        res.status(500).json({ msg: "Internal Server Error" })
+        return sendResponse(res, 500, false, "Internal Server Error", null, {
+            "statusCode": 500,
+            "code": "INTERNAL_SERVER_ERROR",
+            "details": "An unexpected error occurred. Please try again later."
+        })
     }
 }
 
@@ -306,7 +442,13 @@ partyCtrl.updateParty = async (req, res) => {
 partyCtrl.getAParty = async (req, res) => {
     try {
         const { id } = req.params;
-        if (!isValidObjectId(id)) { return res.status(400).json({ msg: "Invalid Id" }) }
+        if (!isValidObjectId(id)) {
+            return sendResponse(res, 200, false, "Invalid id", null, {
+                "statusCode": 400,
+                "code": "BAD_REQUEST",
+                "details": "Invalid id."
+            })
+        }
 
         const party = await Party.findById(id)
             .populate('identity')
@@ -314,14 +456,21 @@ partyCtrl.getAParty = async (req, res) => {
             .populate('gst')
 
         if (!party) {
-            return res.status(404).json({ msg: "party Not Found" })
+            return sendResponse(res, 200, false, "Not found", null, {
+                "statusCode": 404,
+                "code": "NOT_FOUND",
+                "details": "Not found."
+            })
         }
 
-        res.status(200).json({ msg: 'success', result: party })
-
+        return sendResponse(res, 200, true, "success", { result: party }, null)
     } catch (error) {
         console.error(error)
-        res.status(500).json({ msg: "Internal Server Error" })
+        return sendResponse(res, 500, false, "Internal Server Error", null, {
+            "statusCode": 500,
+            "code": "INTERNAL_SERVER_ERROR",
+            "details": "An unexpected error occurred. Please try again later."
+        })
     }
 }
 
@@ -329,22 +478,36 @@ partyCtrl.getAParty = async (req, res) => {
 partyCtrl.deleteParty = async (req, res) => {
     try {
         const { id } = req.params;
-        if (!isValidObjectId(id)) { return res.status(400).json({ msg: "Invalid Id" }) }
+        if (!isValidObjectId(id)) {
+            return sendResponse(res, 200, false, "Invalid id", null, {
+                "statusCode": 400,
+                "code": "BAD_REQUEST",
+                "details": "Invalid id."
+            })
+        }
 
         const party = await Party.findByIdAndDelete(id);
         if (!party) {
-            return res.status(500).json({ msg: "Unable to delete party" })
+            return sendResponse(res, 200, false, "Not found", null, {
+                "statusCode": 404,
+                "code": "NOT_FOUND",
+                "details": "Not found."
+            })
         }
 
         if (party?.image?.name) {
             await firebaseController.deleteFileFromFirebase(party.image.name);
         }
 
-        res.status(200).json({ msg: 'success' })
+        return sendResponse(res, 200, true, "success", null, null)
 
     } catch (error) {
         console.error(error)
-        res.status(500).json({ msg: "Internal Server Error" })
+        return sendResponse(res, 500, false, "Internal Server Error", null, {
+            "statusCode": 500,
+            "code": "INTERNAL_SERVER_ERROR",
+            "details": "An unexpected error occurred. Please try again later."
+        })
     }
 }
 
