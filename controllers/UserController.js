@@ -6,6 +6,7 @@ const { Feedback } = require("../models/Feedback");
 const { Company } = require("../models/Company");
 const { BankAccount } = require("../models/BankAccount");
 const { Party } = require("../models/Party");
+const sendResponse = require("../utils/response")
 
 
 const userCtrl = {}
@@ -13,12 +14,22 @@ const userCtrl = {}
 userCtrl.getProfile = async (req, res) => {
     try {
         const { id } = req.params;
-        if (!isValidObjectId(id)) { return res.status(400).json({ msg: "Invalid Id" }) }
+        if (!isValidObjectId(id)) {
+            return sendResponse(res, 200, false, "Invalid id", null, {
+                "statusCode": 400,
+                "code": "BAD_REQUEST",
+                "details": "Invalid id."
+            })
+        }
 
         const user = await User.findById(id);
 
         if (!user) {
-            return res.status(404).json({ msg: 'Unable to find user' })
+            return sendResponse(res, 200, false, "Not found", null, {
+                "statusCode": 404,
+                "code": "NOT_FOUND",
+                "details": "Not found."
+            })
         }
 
         const profile = {
@@ -29,10 +40,14 @@ userCtrl.getProfile = async (req, res) => {
             role: user?.role,
         }
 
-        res.status(200).json({ msg: 'success', profile })
+        return sendResponse(res, 200, true, "success", { result: profile }, null)
     } catch (error) {
         console.log(error)
-        res.status(200).json({ msg: "Internal Server Error" })
+        return sendResponse(res, 500, false, "Internal Server Error", null, {
+            "statusCode": 500,
+            "code": "INTERNAL_SERVER_ERROR",
+            "details": "An unexpected error occurred. Please try again later."
+        })
     }
 }
 
@@ -43,12 +58,24 @@ userCtrl.getProfile = async (req, res) => {
 userCtrl.editProfile = async (req, res) => {
     try {
         const { id } = req.params;
-        if (!isValidObjectId(id)) { return res.status(400).json({ msg: "Invalid Id" }) }
+        if (!isValidObjectId(id)) {
+            return sendResponse(res, 200, false, "Invalid id", null, {
+                "statusCode": 400,
+                "code": "BAD_REQUEST",
+                "details": "Invalid id."
+            })
+        }
 
         const { name, profession } = req.body;
 
         const user = await User.findById(id)
-        if (!user) return res.status(404).json({ msg: "user not found" });
+        if (!user) {
+            return sendResponse(res, 200, false, "Not found", null, {
+                "statusCode": 404,
+                "code": "NOT_FOUND",
+                "details": "Not found."
+            })
+        }
 
         const userUpdater = {};
 
@@ -71,20 +98,29 @@ userCtrl.editProfile = async (req, res) => {
             } catch (error) {
                 console.log(error)
             }
-
         }
 
         const updatedUser = await User.findByIdAndUpdate(id, {
             $set: userUpdater
         }, { new: true });
 
-        if (!updatedUser) return res.status(404).json({ msg: "Failed to update" })
+        if (!updatedUser) {
+            return sendResponse(res, 200, false, "Unable to update", null, {
+                "statusCode": 500,
+                "code": "INTERNAL_SERVER_ERROR",
+                "details": "An unexpected error occurred. Please try again later."
+            })
+        }
 
-        res.status(200).json({ msg: "Updated successfully" })
+        return sendResponse(res, 200, true, "success", null, null)
 
     } catch (error) {
         console.log(error)
-        res.status(200).json({ msg: "Internal Server Error" })
+        return sendResponse(res, 500, false, "Internal Server Error", null, {
+            "statusCode": 500,
+            "code": "INTERNAL_SERVER_ERROR",
+            "details": "An unexpected error occurred. Please try again later."
+        })
     }
 }
 
@@ -95,15 +131,29 @@ userCtrl.changePassword = async (req, res) => {
 
         const existingUser = await User.findbyId(userId);
         if (!existingUser) {
-            return res.status(404).json({ msg: "User not found" })
+            return sendResponse(res, 200, false, "Not found", null, {
+                "statusCode": 404,
+                "code": "NOT_FOUND",
+                "details": "Not found."
+            })
         }
 
         if (!currentPassword?.trim() && !newPassword?.trim()) {
-            return res.status(400).json({ msg: "Invalid input" })
+            return sendResponse(res, 200, false, "Invalid data", null, {
+                "statusCode": 400,
+                "code": "BAD_REQUEST",
+                "details": "Invalid data."
+            })
         }
 
         const isValidPassword = await bcrypt.compare(currentPassword, existingUser.password);
-        if (!isValidPassword) return res.status(401).json({ msg: "Incorrect Current password" });
+        if (!isValidPassword){
+            return sendResponse(res, 200, false, "Invalid data", null, {
+                "statusCode": 400,
+                "code": "BAD_REQUEST",
+                "details": "Incorrect password."
+            })
+        } 
 
         const salt = await bcrypt.genSalt(10);
         const hashedPassword = await bcrypt.hash(newPassword, salt);
@@ -113,14 +163,22 @@ userCtrl.changePassword = async (req, res) => {
         }, { new: true })
 
         if (!updatedUser) {
-            return res.status(404).json({ msg: 'Failed to change password' })
+            return sendResponse(res, 200, false, "Unable to update", null, {
+                "statusCode": 500,
+                "code": "INTERNAL_SERVER_ERROR",
+                "details": "An unexpected error occurred. Please try again later."
+            })
         }
 
-        res.status(200).json({ msg: 'success' })
+        return sendResponse(res, 200, true, "success", null, null)
 
     } catch (error) {
         console.error(error)
-        res.status(500).json({ msg: "Internal Server Error" })
+        return sendResponse(res, 500, false, "Internal Server Error", null, {
+            "statusCode": 500,
+            "code": "INTERNAL_SERVER_ERROR",
+            "details": "An unexpected error occurred. Please try again later."
+        })
     }
 }
 
@@ -152,14 +210,22 @@ userCtrl.postFeedback = async (req, res) => {
         const feedback = await Feedback.create(createObj)
 
         if (!feedback) {
-            return res.status(500).json({ msg: "Unable to post feedback" })
+            return sendResponse(res, 200, false, "Unable to post", null, {
+                "statusCode": 500,
+                "code": "INTERNAL_SERVER_ERROR",
+                "details": "An unexpected error occurred. Please try again later."
+            })
         }
 
-        res.status(200).json({ msg: 'success' })
+        return sendResponse(res, 200, true, "success", null, null)
 
     } catch (error) {
         console.error(error)
-        res.status(500).json({ msg: "Internal Server Error" })
+        return sendResponse(res, 500, false, "Internal Server Error", null, {
+            "statusCode": 500,
+            "code": "INTERNAL_SERVER_ERROR",
+            "details": "An unexpected error occurred. Please try again later."
+        })
     }
 }
 
@@ -169,13 +235,21 @@ userCtrl.createCompany = async (req, res) => {
             gstNum, panNum } = req.body;
 
         if (!isValidObjectId(user)) {
-            return res.status(400).json({ msg: 'Invalid user id' })
+            return sendResponse(res, 200, false, "Invalid id", null, {
+                "statusCode": 400,
+                "code": "BAD_REQUEST",
+                "details": "Invalid id."
+            })
         }
 
         const existingUser = await User.findOne({ _id: user, role: 'super' });
 
         if (!existingUser) {
-            return res.status(404).json({ msg: 'User not found' })
+            return sendResponse(res, 200, false, "Not found", null, {
+                "statusCode": 404,
+                "code": "NOT_FOUND",
+                "details": "Not found."
+            })
         }
 
         // return if company already exists for the user (super admin)
@@ -183,12 +257,20 @@ userCtrl.createCompany = async (req, res) => {
             const existingCompany = await Company.findById(existingUser?.company);
 
             if (existingCompany) {
-                return res.status(409).json({ msg: 'Company already exists' })
+                return sendResponse(res, 200, false, "Company already exists", null, {
+                    "statusCode": 409,
+                    "code": "CONFLICT",
+                    "details": "Company already exists"
+                })
             }
         }
 
         if (!name?.trim()) {
-            return res.status(400).json({ msg: 'Invalid name' })
+            return sendResponse(res, 200, false, "Insufficient name", null, {
+                "statusCode": 400,
+                "code": "BAD_REQUEST",
+                "details": "Insufficient data."
+            })
         }
 
         const createObj = {
@@ -212,18 +294,25 @@ userCtrl.createCompany = async (req, res) => {
         const company = await Company.create(createObj)
 
         if (!company) {
-            return res.status(500).json({ msg: 'Unable to create' })
+            return sendResponse(res, 200, false, "Unable to create", null, {
+                "statusCode": 500,
+                "code": "INTERNAL_SERVER_ERROR",
+                "details": "An unexpected error occurred. Please try again later."
+            })
         }
 
         await User.findByIdAndUpdate(user, {
             $set: { company: company?._id }
         })
 
-        res.status(200).json({ msg: 'success', company })
-
+        return sendResponse(res, 200, true, "success", { company }, null)
     } catch (error) {
         console.error(error)
-        res.status(500).json({ msg: "Internal Server Error" })
+        return sendResponse(res, 500, false, "Internal Server Error", null, {
+            "statusCode": 500,
+            "code": "INTERNAL_SERVER_ERROR",
+            "details": "An unexpected error occurred. Please try again later."
+        })
     }
 }
 
@@ -271,35 +360,55 @@ userCtrl.updateCompany = async (req, res) => {
         )
 
         if (!updatedCompany) {
-            return res.status(500).json({ msg: 'Unable to create' })
+            return sendResponse(res, 200, false, "Unable to create", null, {
+                "statusCode": 500,
+                "code": "INTERNAL_SERVER_ERROR",
+                "details": "An unexpected error occurred. Please try again later."
+            })
         }
 
-        res.status(200).json({ msg: 'success', company: updatedCompany })
-
+        return sendResponse(res, 200, true, "success", { company: updatedCompany }, null)
     } catch (error) {
         console.error(error)
-        res.status(500).json({ msg: "Internal Server Error" })
+        return sendResponse(res, 500, false, "Internal Server Error", null, {
+            "statusCode": 500,
+            "code": "INTERNAL_SERVER_ERROR",
+            "details": "An unexpected error occurred. Please try again later."
+        })
     }
 }
 
 userCtrl.getACompany = async (req, res) => {
     try {
         const { id } = req.params;
-        if (!isValidObjectId(id)) { return res.status(400).json({ msg: "Invalid Id" }) }
+        if (!isValidObjectId(id)) {
+            return sendResponse(res, 200, false, "Invalid id", null, {
+                "statusCode": 400,
+                "code": "BAD_REQUEST",
+                "details": "Invalid id."
+            })
+        }
 
         const company = await Company.findById(id)
             .populate('user', '_id name')
             .populate('bankAccounts')
 
         if (!company) {
-            return res.status(404).json({ msg: "company Not Found" })
+            return sendResponse(res, 200, false, "Not found", null, {
+                "statusCode": 404,
+                "code": "NOT_FOUND",
+                "details": "Not found."
+            })
         }
 
-        res.status(200).json({ msg: 'success', result: company })
-
+        return sendResponse(res, 200, true, "success", { result: company }, null)
     } catch (error) {
         console.error(error)
-        res.status(500).json({ msg: "Internal Server Error" })
+        return sendResponse(res, 500, false, "Internal Server Error", null, {
+            "statusCode": 500,
+            "code": "INTERNAL_SERVER_ERROR",
+            "details": "An unexpected error occurred. Please try again later."
+        })
     }
 }
 
@@ -307,23 +416,37 @@ userCtrl.getACompany = async (req, res) => {
 userCtrl.deleteACompany = async (req, res) => {
     try {
         const { id } = req.params;
-        if (!isValidObjectId(id)) { return res.status(400).json({ msg: "Invalid Id" }) }
+        if (!isValidObjectId(id)) {
+            return sendResponse(res, 200, false, "Invalid id", null, {
+                "statusCode": 400,
+                "code": "BAD_REQUEST",
+                "details": "Invalid id."
+            })
+        }
 
         const company = await Company.findByIdAndDelete(id);
 
         if (!company) {
-            return res.status(500).json({ msg: "Unable to delete company" })
+            return sendResponse(res, 200, false, "Not found", null, {
+                "statusCode": 404,
+                "code": "NOT_FOUND",
+                "details": "Not found."
+            })
         }
 
         if (company?.image?.name) {
             await firebaseController.deleteFileFromFirebase(company.image.name);
         }
 
-        res.status(200).json({ msg: 'success' })
+        return sendResponse(res, 200, true, "success", null, null)
 
     } catch (error) {
         console.error(error)
-        res.status(500).json({ msg: "Internal Server Error" })
+        return sendResponse(res, 500, false, "Internal Server Error", null, {
+            "statusCode": 500,
+            "code": "INTERNAL_SERVER_ERROR",
+            "details": "An unexpected error occurred. Please try again later."
+        })
     }
 }
 
@@ -336,7 +459,11 @@ userCtrl.createBankAccount = async (req, res) => {
             bankAddress, ibanNum, upiId } = req.body;
 
         if (!number?.trim()) {
-            return res.status(400).json({ msg: 'Invalid account number' })
+            return sendResponse(res, 200, false, "Invalid account number", null, {
+                "statusCode": 400,
+                "code": "BAD_REQUEST",
+                "details": "Invalid data."
+            })
         }
 
         const createObj = {
@@ -351,7 +478,11 @@ userCtrl.createBankAccount = async (req, res) => {
         const bankAccount = await BankAccount.create(createObj)
 
         if (!bankAccount) {
-            return res.status(500).json({ msg: 'Unable to create' })
+            return sendResponse(res, 200, false, "Unable to create", null, {
+                "statusCode": 500,
+                "code": "INTERNAL_SERVER_ERROR",
+                "details": "An unexpected error occurred. Please try again later."
+            })
         }
 
         if (bankAccount?.company && isValidObjectId(bankAccount.company)) {
@@ -366,11 +497,14 @@ userCtrl.createBankAccount = async (req, res) => {
             })
         }
 
-        res.status(200).json({ msg: 'success', bankAccount })
-
+        return sendResponse(res, 200, true, "success", { bankAccount }, null)
     } catch (error) {
         console.error(error)
-        res.status(500).json({ msg: "Internal Server Error" })
+        return sendResponse(res, 500, false, "Internal Server Error", null, {
+            "statusCode": 500,
+            "code": "INTERNAL_SERVER_ERROR",
+            "details": "An unexpected error occurred. Please try again later."
+        })
     }
 }
 
@@ -398,14 +532,22 @@ userCtrl.updateBankAccount = async (req, res) => {
         )
 
         if (!updatedBankAccount) {
-            return res.status(500).json({ msg: 'Unable to create' })
+            return sendResponse(res, 200, false, "Unable to create", null, {
+                "statusCode": 500,
+                "code": "INTERNAL_SERVER_ERROR",
+                "details": "An unexpected error occurred. Please try again later."
+            })
         }
 
-        res.status(200).json({ msg: 'success', bankAccount: updatedBankAccount })
+        return sendResponse(res, 200, true, "success", { bankAccount: updatedBankAccount }, null)
 
     } catch (error) {
         console.error(error)
-        res.status(500).json({ msg: "Internal Server Error" })
+        return sendResponse(res, 500, false, "Internal Server Error", null, {
+            "statusCode": 500,
+            "code": "INTERNAL_SERVER_ERROR",
+            "details": "An unexpected error occurred. Please try again later."
+        })
     }
 }
 
@@ -414,19 +556,32 @@ userCtrl.getABankAccount = async (req, res) => {
     try {
 
         const { id } = req.params;
-        if (!isValidObjectId(id)) { return res.status(400).json({ msg: "Invalid Id" }) }
+        if (!isValidObjectId(id)) {
+            return sendResponse(res, 200, false, "Invalid id", null, {
+                "statusCode": 400,
+                "code": "BAD_REQUEST",
+                "details": "Invalid id."
+            })
+        }
 
         const bankAccount = await BankAccount.findById(id);
 
         if (!bankAccount) {
-            return res.status(404).json({ msg: "Bank Account not Found" })
+            return sendResponse(res, 200, false, "Not found", null, {
+                "statusCode": 404,
+                "code": "NOT_FOUND",
+                "details": "Not found."
+            })
         }
 
-        res.status(200).json({ msg: 'success', result: bankAccount })
-
+        return sendResponse(res, 200, true, "success", { result: bankAccount }, null)
     } catch (error) {
         console.error(error)
-        res.status(500).json({ msg: "Internal Server Error" })
+        return sendResponse(res, 500, false, "Internal Server Error", null, {
+            "statusCode": 500,
+            "code": "INTERNAL_SERVER_ERROR",
+            "details": "An unexpected error occurred. Please try again later."
+        })
     }
 }
 
@@ -439,7 +594,7 @@ userCtrl.getAllBankAccounts = async (req, res) => {
         // Paginators
         const page = req.query.page || 1;
         const entries = req.query.entries || 10;
-        
+
         const filters = {}
 
         if (searchQuery) { filters.bankName = { $regex: new RegExp(searchQuery, "i") } }
@@ -450,11 +605,14 @@ userCtrl.getAllBankAccounts = async (req, res) => {
             .skip((page - 1) * entries)
             .limit(entries)
 
-        res.status(200).json({ msg: 'success', result: bankAccounts })
-
+        return sendResponse(res, 200, true, "success", { result: bankAccounts }, null)
     } catch (error) {
         console.error(error)
-        res.status(500).json({ msg: "Internal Server Error" })
+        return sendResponse(res, 500, false, "Internal Server Error", null, {
+            "statusCode": 500,
+            "code": "INTERNAL_SERVER_ERROR",
+            "details": "An unexpected error occurred. Please try again later."
+        })
     }
 }
 
@@ -462,19 +620,33 @@ userCtrl.getAllBankAccounts = async (req, res) => {
 userCtrl.deleteABankAccount = async (req, res) => {
     try {
         const { id } = req.params;
-        if (!isValidObjectId(id)) { return res.status(400).json({ msg: "Invalid Id" }) }
+        if (!isValidObjectId(id)) {
+            return sendResponse(res, 200, false, "Invalid id", null, {
+                "statusCode": 400,
+                "code": "BAD_REQUEST",
+                "details": "Invalid id."
+            })
+        }
 
         const bankAccount = await BankAccount.findByIdAndDelete(id);
 
         if (!bankAccount) {
-            return res.status(500).json({ msg: "Unable to delete Bank Account" })
+            return sendResponse(res, 200, false, "Not found", null, {
+                "statusCode": 404,
+                "code": "NOT_FOUND",
+                "details": "Not found."
+            })
         }
 
-        res.status(200).json({ msg: 'success' })
+        return sendResponse(res, 200, true, "success", null, null)
 
     } catch (error) {
         console.error(error)
-        res.status(500).json({ msg: "Internal Server Error" })
+        return sendResponse(res, 500, false, "Internal Server Error", null, {
+            "statusCode": 500,
+            "code": "INTERNAL_SERVER_ERROR",
+            "details": "An unexpected error occurred. Please try again later."
+        })
     }
 }
 

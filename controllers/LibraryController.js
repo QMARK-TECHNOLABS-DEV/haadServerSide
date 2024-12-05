@@ -3,6 +3,7 @@ const { CostCode } = require("../models/CostCode");
 const { Material } = require("../models/Material");
 const { WorkForce } = require("../models/WorkForce");
 const { DeductionItem } = require("../models/DeductionItem");
+const sendResponse = require("../utils/response")
 
 const libCtrl = {}
 
@@ -11,11 +12,21 @@ libCtrl.createCostCode = async (req, res) => {
         const { name, parent } = req.body;
 
         if (!name?.trim()) {
-            return res.status(400).json({ msg: "Invalid name" })
+            return sendResponse(res, 200, false, "Invalid name", null, {
+                "statusCode": 400,
+                "code": "BAD_REQUEST",
+                "details": "Invalid name."
+            })
         }
 
         const existing = await CostCode.findOne({ name: name })
-        if (existing) { return res.status(409).json({ msg: "Already exist" }) }
+        if (existing) {
+            return sendResponse(res, 200, false, "Already exists", null, {
+                "statusCode": 409,
+                "code": "CONFLICT",
+                "details": "Already exists."
+            })
+        }
 
         const createObj = {};
 
@@ -27,14 +38,21 @@ libCtrl.createCostCode = async (req, res) => {
 
         const costcode = await CostCode.create(createObj)
         if (!costcode) {
-            return res.status(500).json({ msg: 'Unable to create Cost code' })
+            return sendResponse(res, 200, false, "Unable to create Cost code", null, {
+                "statusCode": 500,
+                "code": "INTERNAL_SERVER_ERROR",
+                "details": "An unexpected error occurred. Please try again later."
+            })
         }
 
-        res.status(200).json({ msg: 'success', result: costcode })
-
+        sendResponse(res, 200, true, "success", { costcode }, null)
     } catch (error) {
         console.error(error)
-        res.status(500).json({ msg: "Internal Server Error" })
+        return sendResponse(res, 500, false, "Internal Server Error", null, {
+            "statusCode": 500,
+            "code": "INTERNAL_SERVER_ERROR",
+            "details": "An unexpected error occurred. Please try again later."
+        })
     }
 }
 
@@ -42,7 +60,13 @@ libCtrl.createCostCode = async (req, res) => {
 libCtrl.updateCostCode = async (req, res) => {
     try {
         const { id } = req.params;
-        if (!isValidObjectId(id)) { return res.status(400).json({ msg: "Invalid Id" }) }
+        if (!isValidObjectId(id)) {
+            return sendResponse(res, 200, false, "Invalid Id", null, {
+                "statusCode": 400,
+                "code": "BAD_REQUEST",
+                "details": "Invalid Id."
+            })
+        }
 
         const { name, parent } = req.body;
 
@@ -51,7 +75,12 @@ libCtrl.updateCostCode = async (req, res) => {
         if (name?.trim()) {
             const existing = await CostCode.findOne({ name: name })
             if (existing) {
-                return res.status(409).json({ msg: "Name already exists" })
+                return sendResponse(res, 200, false, "Name already exists", null, {
+                    "statusCode": 409,
+                    "code": "BAD_REQUEST",
+                    "details": "Name already exists."
+                })
+
             }
             else {
                 updateObj.name = name;
@@ -67,14 +96,21 @@ libCtrl.updateCostCode = async (req, res) => {
         }, { new: true })
 
         if (!costcode) {
-            return res.status(500).json({ msg: 'Unable to update Cost code' })
+            return sendResponse(res, 200, false, "Unable to update Cost code", null, {
+                "statusCode": 500,
+                "code": "INTERNAL_SERVER_ERROR",
+                "details": "An unexpected error occurred. Please try again later."
+            })
         }
 
-        res.status(200).json({ msg: 'success', result: costcode })
-
+        sendResponse(res, 200, true, "success", { costcode }, null)
     } catch (error) {
         console.error(error)
-        res.status(500).json({ msg: "Internal Server Error" })
+        return sendResponse(res, 500, false, "Internal Server Error", null, {
+            "statusCode": 500,
+            "code": "INTERNAL_SERVER_ERROR",
+            "details": "An unexpected error occurred. Please try again later."
+        })
     }
 }
 
@@ -82,20 +118,33 @@ libCtrl.updateCostCode = async (req, res) => {
 libCtrl.getACostCode = async (req, res) => {
     try {
         const { id } = req.params;
-        if (!isValidObjectId(id)) { return res.status(400).json({ msg: "Invalid Id" }) }
+        if (!isValidObjectId(id)) {
+            return sendResponse(res, 200, false, "Invalid Id", null, {
+                "statusCode": 400,
+                "code": "BAD_REQUEST",
+                "details": "Invalid Id."
+            })
+        }
 
         const costcode = await CostCode.findById(id)
             .populate('parent', '_id name')
 
         if (!costcode) {
-            return res.status(404).json({ msg: "Cost Code Not Found" })
+            return sendResponse(res, 200, false, "Cost Code Not Found", null, {
+                "statusCode": 404,
+                "code": "NOT_FOUND",
+                "details": "Cost Code Not Found."
+            })
         }
 
-        res.status(200).json({ msg: 'success', result: costcode })
-
+        sendResponse(res, 200, true, "success", { costcode }, null)
     } catch (error) {
         console.error(error)
-        res.status(500).json({ msg: "Internal Server Error" })
+        return sendResponse(res, 500, false, "Internal Server Error", null, {
+            "statusCode": 500,
+            "code": "INTERNAL_SERVER_ERROR",
+            "details": "An unexpected error occurred. Please try again later."
+        })
     }
 }
 
@@ -119,31 +168,47 @@ libCtrl.getAllCostCodes = async (req, res) => {
             .skip((page - 1) * entries)
             .limit(entries)
 
-        res.status(200).json({ msg: 'success', result: costcodes })
-
+        sendResponse(res, 200, true, "success", { costcodes }, null)
     } catch (error) {
         console.error(error)
-        res.status(500).json({ msg: "Internal Server Error" })
+        return sendResponse(res, 500, false, "Internal Server Error", null, {
+            "statusCode": 500,
+            "code": "INTERNAL_SERVER_ERROR",
+            "details": "An unexpected error occurred. Please try again later."
+        })
     }
 }
 
 libCtrl.deleteACostCode = async (req, res) => {
     try {
         const { id } = req.params;
-        if (!isValidObjectId(id)) { return res.status(400).json({ msg: "Invalid Id" }) }
+        if (!isValidObjectId(id)) {
+            return sendResponse(res, 200, false, "Invalid Id", null, {
+                "statusCode": 400,
+                "code": "BAD_REQUEST",
+                "details": "Invalid Id."
+            })
+        }
 
         const costcode = await CostCode.findByIdAndDelete(id);
         if (!costcode) {
-            return res.status(500).json({ msg: "Unable to delete Cost Code" })
+            return sendResponse(res, 200, false, "Unable to delete Cost Code", null, {
+                "statusCode": 500,
+                "code": "INTERNAL_SERVER_ERROR",
+                "details": "An unexpected error occurred. Please try again later."
+            })
         }
 
         await CostCode.updateMany({ parent: costcode._id }, { $set: { parent: null } })
 
-        res.status(200).json({ msg: 'success' })
-
+        sendResponse(res, 200, true, "success", null, null)
     } catch (error) {
         console.error(error)
-        res.status(500).json({ msg: "Internal Server Error" })
+        return sendResponse(res, 500, false, "Internal Server Error", null, {
+            "statusCode": 500,
+            "code": "INTERNAL_SERVER_ERROR",
+            "details": "An unexpected error occurred. Please try again later."
+        })
     }
 }
 
@@ -154,7 +219,11 @@ libCtrl.createMaterial = async (req, res) => {
         const { name, unit, gst, costCode } = req.body;
 
         if (!name?.trim()) {
-            return res.status(400).json({ msg: "Invalid name" })
+            return sendResponse(res, 200, false, "Invalid name", null, {
+                "statusCode": 400,
+                "code": "BAD_REQUEST",
+                "details": "Invalid name."
+            })
         }
 
         const createObj = { name, unit, gst };
@@ -166,14 +235,21 @@ libCtrl.createMaterial = async (req, res) => {
         const material = await Material.create(createObj);
 
         if (!material) {
-            return res.status(500).json({ msg: 'Unable to create' })
+            return sendResponse(res, 200, false, "Unable to create", null, {
+                "statusCode": 500,
+                "code": "INTERNAL_SERVER_ERROR",
+                "details": "An unexpected error occurred. Please try again later."
+            })
         }
 
-        res.status(200).json({ msg: 'success', result: material })
-
+        sendResponse(res, 200, true, "success", { material }, null)
     } catch (error) {
         console.error(error)
-        res.status(500).json({ msg: "Internal Server Error" })
+        return sendResponse(res, 500, false, "Internal Server Error", null, {
+            "statusCode": 500,
+            "code": "INTERNAL_SERVER_ERROR",
+            "details": "An unexpected error occurred. Please try again later."
+        })
     }
 }
 
@@ -181,7 +257,13 @@ libCtrl.createMaterial = async (req, res) => {
 libCtrl.updateMaterial = async (req, res) => {
     try {
         const { id } = req.params;
-        if (!isValidObjectId(id)) { return res.status(400).json({ msg: "Invalid Id" }) }
+        if (!isValidObjectId(id)) {
+            return sendResponse(res, 200, false, "Invalid Id", null, {
+                "statusCode": 400,
+                "code": "BAD_REQUEST",
+                "details": "Invalid Id."
+            })
+        }
 
         const { costCode } = req.body;
 
@@ -211,14 +293,22 @@ libCtrl.updateMaterial = async (req, res) => {
         }, { new: true })
 
         if (!material) {
-            return res.status(500).json({ msg: 'Unable to update' })
+            return sendResponse(res, 200, false, "Unable to update", null, {
+                "statusCode": 500,
+                "code": "INTERNAL_SERVER_ERROR",
+                "details": "An unexpected error occurred. Please try again later."
+            })
         }
 
-        res.status(200).json({ msg: 'success', result: material })
+        sendResponse(res, 200, true, "success", { material }, null)
 
     } catch (error) {
         console.error(error)
-        res.status(500).json({ msg: "Internal Server Error" })
+        return sendResponse(res, 500, false, "Internal Server Error", null, {
+            "statusCode": 500,
+            "code": "INTERNAL_SERVER_ERROR",
+            "details": "An unexpected error occurred. Please try again later."
+        })
     }
 }
 
@@ -226,20 +316,34 @@ libCtrl.updateMaterial = async (req, res) => {
 libCtrl.getAMaterial = async (req, res) => {
     try {
         const { id } = req.params;
-        if (!isValidObjectId(id)) { return res.status(400).json({ msg: "Invalid Id" }) }
+        if (!isValidObjectId(id)) {
+            return sendResponse(res, 200, false, "Invalid Id", null, {
+                "statusCode": 400,
+                "code": "BAD_REQUEST",
+                "details": "Invalid Id."
+            })
+        }
 
         const material = await Material.findById(id)
             .populate('costCode', '_id name')
 
         if (!material) {
-            return res.status(404).json({ msg: "Material Not Found" })
+            return sendResponse(res, 200, false, "Material Not Found", null, {
+                "statusCode": 404,
+                "code": "NOT_FOUND",
+                "details": "Material Not Found."
+            })
+
         }
 
-        res.status(200).json({ msg: 'success', result: material })
-
+        sendResponse(res, 200, true, "success", { material }, null)
     } catch (error) {
         console.error(error)
-        res.status(500).json({ msg: "Internal Server Error" })
+        return sendResponse(res, 500, false, "Internal Server Error", null, {
+            "statusCode": 500,
+            "code": "INTERNAL_SERVER_ERROR",
+            "details": "An unexpected error occurred. Please try again later."
+        })
     }
 }
 
@@ -263,30 +367,48 @@ libCtrl.getAllMaterials = async (req, res) => {
             .skip((page - 1) * entries)
             .limit(entries)
 
-        res.status(200).json({ msg: 'success', result: materials })
+
+        sendResponse(res, 200, true, "success", { materials }, null)
 
     } catch (error) {
         console.error(error)
-        res.status(500).json({ msg: "Internal Server Error" })
+        return sendResponse(res, 500, false, "Internal Server Error", null, {
+            "statusCode": 500,
+            "code": "INTERNAL_SERVER_ERROR",
+            "details": "An unexpected error occurred. Please try again later."
+        })
     }
 }
 
 libCtrl.deleteAMaterial = async (req, res) => {
     try {
         const { id } = req.params;
-        if (!isValidObjectId(id)) { return res.status(400).json({ msg: "Invalid Id" }) }
+        if (!isValidObjectId(id)) {
+            return sendResponse(res, 200, false, "Invalid Id", null, {
+                "statusCode": 400,
+                "code": "BAD_REQUEST",
+                "details": "Invalid Id."
+            })
+        }
 
         const material = await Material.findByIdAndDelete(id);
 
         if (!material) {
-            return res.status(500).json({ msg: "Unable to delete Cost Code" })
+            return sendResponse(res, 200, false, "Unable to delete", null, {
+                "statusCode": 500,
+                "code": "INTERNAL_SERVER_ERROR",
+                "details": "An unexpected error occurred. Please try again later."
+            })
         }
 
-        res.status(200).json({ msg: 'success' })
-
+        sendResponse(res, 200, true, "success", null, null)
     } catch (error) {
         console.error(error)
-        res.status(500).json({ msg: "Internal Server Error" })
+        return sendResponse(res, 500, false, "Internal Server Error", null, {
+            "statusCode": 500,
+            "code": "INTERNAL_SERVER_ERROR",
+            "details": "An unexpected error occurred. Please try again later."
+        })
     }
 }
 
@@ -296,7 +418,11 @@ libCtrl.createWorkForce = async (req, res) => {
         const { type, shiftSalary, costCode } = req.body;
 
         if (!type?.trim()) {
-            return res.status(400).json({ msg: "Invalid type" })
+            return sendResponse(res, 200, false, "Invalid type", null, {
+                "statusCode": 400,
+                "code": "BAD_REQUEST",
+                "details": "Invalid type."
+            })
         }
 
         const createObj = { type };
@@ -312,14 +438,21 @@ libCtrl.createWorkForce = async (req, res) => {
         const workForce = await WorkForce.create(createObj);
 
         if (!workForce) {
-            return res.status(500).json({ msg: 'Unable to create' })
+            return sendResponse(res, 200, false, "Unable to create", null, {
+                "statusCode": 500,
+                "code": "INTERNAL_SERVER_ERROR",
+                "details": "An unexpected error occurred. Please try again later."
+            })
         }
 
-        res.status(200).json({ msg: 'success', result: workForce })
-
+        return sendResponse(res, 200, true, "success", { workForce }, null)
     } catch (error) {
         console.error(error)
-        res.status(500).json({ msg: "Internal Server Error" })
+        return sendResponse(res, 500, false, "Internal Server Error", null, {
+            "statusCode": 500,
+            "code": "INTERNAL_SERVER_ERROR",
+            "details": "An unexpected error occurred. Please try again later."
+        })
     }
 }
 
@@ -327,7 +460,13 @@ libCtrl.updateWorkForce = async (req, res) => {
     try {
 
         const { id } = req.params;
-        if (!isValidObjectId(id)) { return res.status(400).json({ msg: "Invalid Id" }) }
+        if (!isValidObjectId(id)) {
+            return sendResponse(res, 200, false, "Invalid Id", null, {
+                "statusCode": 400,
+                "code": "BAD_REQUEST",
+                "details": "Invalid Id."
+            })
+        }
 
         const { type, shiftSalary, costCode } = req.body;
 
@@ -347,35 +486,56 @@ libCtrl.updateWorkForce = async (req, res) => {
 
         const workForce = await WorkForce.findByIdAndUpdate(id, {
             $set: updateObj
-        }, {new:true});
+        }, { new: true });
 
         if (!workForce) {
-            return res.status(500).json({ msg: 'Unable to update' })
+            return sendResponse(res, 200, false, "Unable to update", null, {
+                "statusCode": 500,
+                "code": "INTERNAL_SERVER_ERROR",
+                "details": "An unexpected error occurred. Please try again later."
+            })
         }
 
-        res.status(200).json({ msg: 'success', result: workForce })
-
+        return sendResponse(res, 200, true, "success", { workForce }, null)
     } catch (error) {
         console.error(error)
-        res.status(500).json({ msg: "Internal Server Error" })
+        return sendResponse(res, 500, false, "Internal Server Error", null, {
+            "statusCode": 500,
+            "code": "INTERNAL_SERVER_ERROR",
+            "details": "An unexpected error occurred. Please try again later."
+        })
     }
 }
 
 libCtrl.getAWorkForce = async (req, res) => {
     try {
         const { id } = req.params;
-        if (!isValidObjectId(id)) { return res.status(400).json({ msg: "Invalid Id" }) }
+        if (!isValidObjectId(id)) {
+            return sendResponse(res, 200, false, "Invalid Id", null, {
+                "statusCode": 400,
+                "code": "BAD_REQUEST",
+                "details": "Invalid Id."
+            })
+        }
 
         const workForce = await WorkForce.findById(id);
 
         if (!workForce) {
-            return res.status(404).json({ msg: 'Not found' })
+            return sendResponse(res, 200, false, "Not found", null, {
+                "statusCode": 404,
+                "code": "NOT_FOUND",
+                "details": "Not found."
+            })
         }
 
-        res.status(200).json({ msg: 'success', result: workForce })
+        return sendResponse(res, 200, true, "success", { workForce }, null)
     } catch (error) {
         console.error(error)
-        res.status(500).json({ msg: "Internal Server Error" })
+        return sendResponse(res, 500, false, "Internal Server Error", null, {
+            "statusCode": 500,
+            "code": "INTERNAL_SERVER_ERROR",
+            "details": "An unexpected error occurred. Please try again later."
+        })
     }
 }
 
@@ -383,18 +543,32 @@ libCtrl.getAWorkForce = async (req, res) => {
 libCtrl.deleteAWorkForce = async (req, res) => {
     try {
         const { id } = req.params;
-        if (!isValidObjectId(id)) { return res.status(400).json({ msg: "Invalid Id" }) }
+        if (!isValidObjectId(id)) {
+            return sendResponse(res, 200, false, "Invalid Id", null, {
+                "statusCode": 400,
+                "code": "BAD_REQUEST",
+                "details": "Invalid Id."
+            })
+        }
 
         const workForce = await WorkForce.findByIdAndDelete(id);
 
         if (!workForce) {
-            return res.status(404).json({ msg: 'Not found' })
+            return sendResponse(res, 200, false, "Not found", null, {
+                "statusCode": 404,
+                "code": "NOT_FOUND",
+                "details": "Not found."
+            })
         }
 
-        res.status(200).json({ msg: 'success' })
+        return sendResponse(res, 200, true, "success", null, null)
     } catch (error) {
         console.error(error)
-        res.status(500).json({ msg: "Internal Server Error" })
+        return sendResponse(res, 500, false, "Internal Server Error", null, {
+            "statusCode": 500,
+            "code": "INTERNAL_SERVER_ERROR",
+            "details": "An unexpected error occurred. Please try again later."
+        })
     }
 }
 
@@ -418,11 +592,14 @@ libCtrl.getManyWorkForces = async (req, res) => {
             .skip((page - 1) * entries)
             .limit(entries)
 
-        res.status(200).json({ msg: 'success', result: workForces })
-
+        return sendResponse(res, 200, true, "success", { workForces }, null)
     } catch (error) {
         console.error(error)
-        res.status(500).json({ msg: "Internal Server Error" })
+        return sendResponse(res, 500, false, "Internal Server Error", null, {
+            "statusCode": 500,
+            "code": "INTERNAL_SERVER_ERROR",
+            "details": "An unexpected error occurred. Please try again later."
+        })
     }
 }
 
@@ -433,19 +610,31 @@ libCtrl.createDeductionItem = async (req, res) => {
         const { name } = req.body;
 
         if (!name?.trim()) {
-            return res.status(400).json({ msg: 'Invalid name' })
+            return sendResponse(res, 200, false, "Invalid name", null, {
+                "statusCode": 400,
+                "code": "BAD_REQUEST",
+                "details": "Invalid name."
+            })
         }
 
         const deductionItem = await DeductionItem.create({ name })
 
         if (!deductionItem) {
-            return res.status(500).json({ msg: 'Unable to create' })
+            return sendResponse(res, 200, false, "Unable to create", null, {
+                "statusCode": 500,
+                "code": "INTERNAL_SERVER_ERROR",
+                "details": "An unexpected error occurred. Please try again later."
+            })
         }
 
-        res.status(200).json({ msg: 'success', result: deductionItem })
+        return sendResponse(res, 200, true, "success", { deductionItem }, null)
     } catch (error) {
         console.log(error)
-        res.status(500).json({ msg: 'Internal Server Error' })
+        return sendResponse(res, 500, false, "Internal Server Error", null, {
+            "statusCode": 500,
+            "code": "INTERNAL_SERVER_ERROR",
+            "details": "An unexpected error occurred. Please try again later."
+        })
     }
 }
 
@@ -455,21 +644,33 @@ libCtrl.updateDeductionItem = async (req, res) => {
         const { name } = req.body;
 
         if (!name?.trim()) {
-            return res.status(400).json({ msg: 'Invalid name' })
+            return sendResponse(res, 200, false, "Invalid name", null, {
+                "statusCode": 400,
+                "code": "BAD_REQUEST",
+                "details": "Invalid name."
+            })
         }
 
         const deductionItem = await DeductionItem.findByIdAndUpdate(id, {
             $set: { name: name }
-        })
+        }, { new: true })
 
         if (!deductionItem) {
-            return res.status(500).json({ msg: 'Unable to update' })
+            return sendResponse(res, 200, false, "Unable to update", null, {
+                "statusCode": 500,
+                "code": "INTERNAL_SERVER_ERROR",
+                "details": "An unexpected error occurred. Please try again later."
+            })
         }
 
-        res.status(200).json({ msg: 'success', result: deductionItem })
+        return sendResponse(res, 200, true, "success", { deductionItem }, null)
     } catch (error) {
         console.log(error)
-        res.status(500).json({ msg: 'Internal Server Error' })
+        return sendResponse(res, 500, false, "Internal Server Error", null, {
+            "statusCode": 500,
+            "code": "INTERNAL_SERVER_ERROR",
+            "details": "An unexpected error occurred. Please try again later."
+        })
     }
 }
 
@@ -480,13 +681,21 @@ libCtrl.getADeductionItem = async (req, res) => {
         const deductionItem = await DeductionItem.findById(id)
 
         if (!deductionItem) {
-            return res.status(404).json({ msg: 'Not found' })
+            return sendResponse(res, 200, false, "Not found", null, {
+                "statusCode": 404,
+                "code": "NOT_FOUND",
+                "details": "Not found."
+            })
         }
 
-        res.status(200).json({ msg: 'success', result: deductionItem })
+        return sendResponse(res, 200, true, "success", { deductionItem }, null)
     } catch (error) {
         console.log(error)
-        res.status(500).json({ msg: 'Internal Server Error' })
+        return sendResponse(res, 500, false, "Internal Server Error", null, {
+            "statusCode": 500,
+            "code": "INTERNAL_SERVER_ERROR",
+            "details": "An unexpected error occurred. Please try again later."
+        })
     }
 }
 
@@ -497,13 +706,21 @@ libCtrl.deleteADeductionItem = async (req, res) => {
         const deductionItem = await DeductionItem.findByIdAndDelete(id)
 
         if (!deductionItem) {
-            return res.status(404).json({ msg: 'Not found' })
+            return sendResponse(res, 200, false, "Not found", null, {
+                "statusCode": 404,
+                "code": "NOT_FOUND",
+                "details": "Not found."
+            })
         }
 
-        res.status(200).json({ msg: 'success' })
+        return sendResponse(res, 200, true, "success", null, null)
     } catch (error) {
         console.log(error)
-        res.status(500).json({ msg: 'Internal Server Error' })
+        return sendResponse(res, 500, false, "Internal Server Error", null, {
+            "statusCode": 500,
+            "code": "INTERNAL_SERVER_ERROR",
+            "details": "An unexpected error occurred. Please try again later."
+        })
     }
 }
 
@@ -526,11 +743,14 @@ libCtrl.getManyDeductionItems = async (req, res) => {
             .skip((page - 1) * entries)
             .limit(entries)
 
-        res.status(200).json({ msg: 'success', result: deductionItems })
-
+        return sendResponse(res, 200, true, "success", { deductionItems }, null)
     } catch (error) {
         console.error(error)
-        res.status(500).json({ msg: "Internal Server Error" })
+        return sendResponse(res, 500, false, "Internal Server Error", null, {
+            "statusCode": 500,
+            "code": "INTERNAL_SERVER_ERROR",
+            "details": "An unexpected error occurred. Please try again later."
+        })
     }
 }
 

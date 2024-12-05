@@ -7,6 +7,7 @@ const { generateAccessToken, generateRefreshToken } = require("../middlewares/to
 const { Party } = require("../models/Party");
 const { Company } = require("../models/Company");
 const { isValidObjectId } = require("mongoose");
+const sendResponse = require("../utils/response")
 
 const authCtrl = {}
 // Signup with Phone number and OTP => set password => direct login
@@ -57,15 +58,29 @@ authCtrl.sendOtpToSignUp = async (req, res) => {
         const { phone } = req.body;
 
         if (!phone?.trim()) {
-            return res.status(400).json({ msg: 'Please provide phone number' });
+            return sendResponse(res, 200, false, "Please provide phone number", null, {
+                "statusCode": 400,
+                "code": "BAD_REQUEST",
+                "details": "Please provide phone number."
+            })
         }
 
         if (phone && !validIndianPhoneNumber(phone)) {
-            return res.status(400).json({ msg: 'Invalid phone number' });
+            return sendResponse(res, 200, false, "Invalid phone number", null, {
+                "statusCode": 400,
+                "code": "BAD_REQUEST",
+                "details": "Invalid phone number."
+            })
         }
 
         const user = await User.findOne({ phone }).lean();
-        if (user) return res.status(409).json({ msg: "User already exists" })
+        if (user){
+            return sendResponse(res, 200, false, "User already exists", null, {
+                "statusCode": 409,
+                "code": "USER_ALREADY_EXISTS",
+                "details": "A user with the provided details already exists."
+            })
+        }
 
         // Create OTP, store OTP in db and Send OTP to mail 
         let otpExisting;
@@ -91,7 +106,11 @@ authCtrl.sendOtpToSignUp = async (req, res) => {
         const otpDoc = await OtpModel.create(otpObj)
 
         if (!otpDoc) {
-            return res.status(500).json({ msg: "Unable to generate OTP" })
+            return sendResponse(res, 200, false, "Unable to generate OTP", null, {
+                "statusCode": 500,
+                "code": "INTERNAL_SERVER_ERROR",
+                "details": "An unexpected error occurred. Please try again later."
+            })
         }
 
         // sent otp to phone via fast2sms API
@@ -99,14 +118,22 @@ authCtrl.sendOtpToSignUp = async (req, res) => {
             await sendOTPViaSMS(phone, OTP);
         } catch (error) {
             console.error('Error sending OTP:', error);
-            return res.status(500).json({ msg: "Unable to send OTP" })
+            return sendResponse(res, 200, false, "Unable to send OTP", null, {
+                "statusCode": 500,
+                "code": "INTERNAL_SERVER_ERROR",
+                "details": "An unexpected error occurred. Please try again later."
+            })
         }
 
-        res.status(200).json({ msg: 'Otp Sent successfully' })
+        sendResponse(res, 200, true, "success", null, null)
 
     } catch (error) {
         console.log(error)
-        res.status(500).json({ msg: "Internal Server Error" })
+        return sendResponse(res, 500, false, "Internal Server Error", null, {
+            "statusCode": 500,
+            "code": "INTERNAL_SERVER_ERROR",
+            "details": "An unexpected error occurred. Please try again later."
+        })
     }
 }
 
@@ -123,18 +150,32 @@ authCtrl.verifyOtpToSignUp = async (req, res) => {
         }
 
         if (!validOtp) {
-            return res.status(403).json({ msg: 'Invalid Otp number' })
+            return sendResponse(res, 200, false, "Invalid Otp number", null, {
+                "statusCode": 403,
+                "code": "BAD_REQUEST",
+                "details": "Invalid Otp number."
+            })
         }
 
         const existingUser = await User.findOne({ phone }).lean();
-        if (existingUser) return res.status(409).json({ msg: "User already exists" })
+        if (existingUser){
+            return sendResponse(res, 200, false, "User already exists", null, {
+                "statusCode": 409,
+                "code": "BAD_REQUEST",
+                "details": "User already exists."
+            })
+        }
 
         // when otp is valid and phone number is new then create a user
 
         const user = await User.create({ phone, name, profession, role: 'party' })
 
         if (!user) {
-            return res.status(500).json({ msg: 'Unable to create user' })
+            return sendResponse(res, 200, false, "Unable to create user", null, {
+                "statusCode": 500,
+                "code": "INTERNAL_SERVER_ERROR",
+                "details": "An unexpected error occurred. Please try again later."
+            })
         }
 
         const existingParty = await Party.findOne({ phone: phone }).lean();
@@ -144,17 +185,22 @@ authCtrl.verifyOtpToSignUp = async (req, res) => {
                 $set: { hasJoined: true }
             })
         }
-        else{
+        else {
             await Party.create({
                 name, phone, type: 'staff', hasJoined: true
             })
         }
 
 
-        res.status(200).json({ msg: 'success', userId: user?._id })
+        sendResponse(res, 200, true, "success", { userId: user?._id }, null)
     } catch (error) {
         console.error(error)
-        res.status(500).json({ msg: "Internal Server Error" })
+
+        return sendResponse(res, 500, false, "Internal Server Error", null, {
+            "statusCode": 500,
+            "code": "INTERNAL_SERVER_ERROR",
+            "details": "An unexpected error occurred. Please try again later."
+        })
     }
 }
 
@@ -164,16 +210,28 @@ authCtrl.setPassword = async (req, res) => {
         const { userId, password } = req.body;
 
         if (!isValidObjectId(userId)) {
-            return res.status(400).json({ msg: 'Invalid Id' })
+            return sendResponse(res, 200, false, "Invalid Id", null, {
+                "statusCode": 400,
+                "code": "BAD_REQUEST",
+                "details": "Invalid Id."
+            })
         }
 
         const existingUser = await User.findById(userId);
         if (!existingUser) {
-            return res.status(404).json({ msg: "User not found" })
+            return sendResponse(res, 200, false, "User not found", null, {
+                "statusCode": 404,
+                "code": "NOT_FOUND",
+                "details": "User not found."
+            })
         }
 
         if (!password?.trim()) {
-            return res.status(400).json({ msg: "Invalid data" })
+            return sendResponse(res, 200, false, "Insufficient Data", null, {
+                "statusCode": 400,
+                "code": "BAD_REQUEST",
+                "details": "Insufficient Data."
+            })
         }
 
         const salt = await bcrypt.genSalt(10);
@@ -184,14 +242,23 @@ authCtrl.setPassword = async (req, res) => {
         }, { new: true })
 
         if (!updatedUser) {
-            return res.status(404).json({ msg: 'Failed to set password' })
+            return sendResponse(res, 200, false, "Failed to set password", null, {
+                "statusCode": 500,
+                "code": "INTERNAL_SERVER_ERROR",
+                "details": "An unexpected error occurred. Please try again later."
+            })
         }
 
-        res.status(200).json({ msg: 'success' })
+        sendResponse(res, 200, true, "success", null, null)
 
     } catch (error) {
         console.error(error)
-        res.status(500).json({ msg: "Internal Server Error" })
+
+        return sendResponse(res, 500, false, "Internal Server Error", null, {
+            "statusCode": 500,
+            "code": "INTERNAL_SERVER_ERROR",
+            "details": "An unexpected error occurred. Please try again later."
+        })
     }
 }
 
@@ -204,22 +271,47 @@ authCtrl.login = async (req, res) => {
         const { phone } = req.body;
 
         if (!validIndianPhoneNumber(phone)) {
-            return res.status(400).json({ msg: 'Invalid credentials' })
+            return sendResponse(res, 200, false, "Invalid credentials", null, {
+                "statusCode": 400,
+                "code": "BAD_REQUEST",
+                "details": "Invalid credentials."
+            })
         }
 
         if (!req.body.password?.trim()) {
-            return res.status(400).json({ msg: "Invalid credentials" })
+            return sendResponse(res, 200, false, "Invalid credentials", null, {
+                "statusCode": 400,
+                "code": "BAD_REQUEST",
+                "details": "Invalid credentials."
+            })
         }
 
         const user = await User.findOne({ phone }).lean();
-        if (!user) return res.status(400).json({ msg: "Invalid credentials" })
+        if (!user){
+            return sendResponse(res, 200, false, "User not found", null, {
+                "statusCode": 404,
+                "code": "NOT_FOUND",
+                "details": "User not found."
+            })
+        }
 
         if (user.isBlocked) {
-            return res.status(409).json({ msg: "Blocked User" })
+            return sendResponse(res, 200, false, "Blocked User", null, {
+                "statusCode": 409,
+                "code": "CONFLICT",
+                "details": "Blocked User."
+            })
         }
 
         const isValidPassword = await bcrypt.compare(req.body.password, user.password);
-        if (!isValidPassword) return res.status(401).json({ msg: "Invalid credentials" });
+
+        if (!isValidPassword) {
+            return sendResponse(res, 200, false, "Invalid credentials", null, {
+                "statusCode": 401,
+                "code": "UNAUTHORIZED",
+                "details": "Invalid credentials."
+            });
+        }
 
         const accessToken = generateAccessToken({ userId: user._id, role: user?.role })
 
@@ -227,11 +319,16 @@ authCtrl.login = async (req, res) => {
 
         const { password, ...userInfo } = user;
 
-        res.status(200).json({ userInfo, accessToken, refreshToken })
+        return sendResponse(res, 200, true, "success", { userInfo, accessToken, refreshToken }, null)
 
     } catch (error) {
         console.error(error)
-        res.status(500).json({ msg: "Internal Server Error" })
+
+        return sendResponse(res, 500, false, "Internal Server Error", null, {
+            "statusCode": 500,
+            "code": "INTERNAL_SERVER_ERROR",
+            "details": "An unexpected error occurred. Please try again later."
+        })
     }
 }
 
@@ -240,21 +337,38 @@ authCtrl.regenerateTokens = async (req, res) => {
     try {
         const refreshToken = req.body.refreshToken;
 
-        if (typeof refreshToken !== 'string') return res.status(401).json({ msg: "No refresh token" })
+        if (typeof refreshToken !== 'string') {
+            return sendResponse(res, 200, false, "invalid refresh token", null, {
+                "statusCode": 401,
+                "code": "BAD_REQUEST",
+                "details": "invalid refresh token."
+            })
+        }
 
         jwt.verify(refreshToken, process.env.REFRESH_TOKEN_SECRET, (err, user) => {
-            if (err) return res.status(401).json({ msg: "invalid refresh token" })
+            if (err){
+                return sendResponse(res, 200, false, "invalid refresh token", null, {
+                    "statusCode": 401,
+                    "code": "BAD_REQUEST",
+                    "details": "invalid refresh token."
+                })
+            } 
 
             const accessToken = generateAccessToken({ userId: user._id, role: user.role });
 
             const refreshToken = generateRefreshToken({ userId: user._id, role: user.role })
 
-            res.status(200).json({ accessToken, refreshToken });
+            sendResponse(res, 200, true, "success", { accessToken, refreshToken }, null)
         })
 
     } catch (error) {
         console.log(error)
-        res.status(401).json({ msg: "invalid refresh token" })
+
+        return sendResponse(res, 500, false, "Internal Server Error", null, {
+            "statusCode": 500,
+            "code": "INTERNAL_SERVER_ERROR",
+            "details": "An unexpected error occurred. Please try again later."
+        })
     }
 }
 
@@ -262,10 +376,16 @@ authCtrl.regenerateTokens = async (req, res) => {
 //Terminate session by deleting tokens in frontend;
 authCtrl.logout = async (req, res) => {
     try {
-        res.status(200).json({ msg: "logged out", userInfo: null, accessToken: null, refreshToken: null })
+
+        return sendResponse(res, 200, true, "success", { userInfo: null, accessToken: null, refreshToken: null }, null)
     } catch (error) {
         console.error(error)
-        res.status(500).json({ msg: "Internal Server Error" })
+
+        return sendResponse(res, 500, false, "Internal Server Error", null, {
+            "statusCode": 500,
+            "code": "INTERNAL_SERVER_ERROR",
+            "details": "An unexpected error occurred. Please try again later."
+        })
     }
 }
 
@@ -275,14 +395,24 @@ authCtrl.createSuperAdmin = async (req, res) => {
         const { phone, name, companyName } = req.body;
 
         const existingUser = await User.findOne({ phone });
-        if (existingUser) return res.status(409).json({
-            msg: "User with the phone number already exists"
-        })
+        if (existingUser){
+            return sendResponse(res, 200, false, "User with the phone number already exists", null, {
+                "statusCode": 409,
+                "code": "CONFLICT",
+                "details": "User with the phone number already exists."
+            })
+        }
+        
 
         const user = await User.create({ phone, name, role: 'super' })
 
         if (!user) {
-            return res.status(500).json({ msg: 'Unable to create user' })
+            return sendResponse(res, 200, false, "Unable to create user", null, {
+                "statusCode": 500,
+                "code": "INTERNAL_SERVER_ERROR",
+                "details": "An unexpected error occurred. Please try again later."
+            })
+
         }
 
         // create a party doc for the user with the type 'staff';
@@ -302,10 +432,14 @@ authCtrl.createSuperAdmin = async (req, res) => {
             await user.save()
         }
 
-        res.status(200).json({ msg: 'success', userId: user?._id })
+        sendResponse(res, 200, true, "success", { userId: user?._id }, null)
     } catch (error) {
         console.error(error)
-        res.status(500).json({ msg: "Internal Server Error" })
+        return sendResponse(res, 500, false, "Internal Server Error", null, {
+            "statusCode": 500,
+            "code": "INTERNAL_SERVER_ERROR",
+            "details": "An unexpected error occurred. Please try again later."
+        })
     }
 }
 

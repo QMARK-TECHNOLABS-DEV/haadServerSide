@@ -2,6 +2,7 @@ const { isValidObjectId, default: mongoose } = require("mongoose");
 const { Item } = require("../models/Item");
 const { Section } = require("../models/Section");
 const { Quotation } = require("../models/Quotation");
+const sendResponse = require("../utils/response")
 
 const quoteCtrl = {};
 
@@ -13,7 +14,11 @@ quoteCtrl.createItem = async (req, res) => {
             description, taxCode, costCode } = req.body;
 
         if (!name?.trim()) {
-            return res.status(400).json({ msg: 'Insufficient data' })
+            return sendResponse(res, 200, false, "Insufficient data", null, {
+                "statusCode": 400,
+                "code": "BAD_REQUEST",
+                "details": "Insufficient data."
+            })
         }
 
         const createObj = {
@@ -27,21 +32,35 @@ quoteCtrl.createItem = async (req, res) => {
 
         const item = await Item.create(createObj);
         if (!item) {
-            return res.status(500).json({ msg: 'Unable to create Item' })
+            return sendResponse(res, 200, false, "Unable to create", null, {
+                "statusCode": 500,
+                "code": "INTERNAL_SERVER_ERROR",
+                "details": "An unexpected error occurred. Please try again later."
+            })
         }
 
-        res.status(200).json({ msg: 'success', result: item })
+        return sendResponse(res, 200, true, "success", { result: item }, null)
 
     } catch (error) {
         console.error(error)
-        res.status(500).json({ msg: "Internal Server Error" })
+        return sendResponse(res, 500, false, "Internal Server Error", null, {
+            "statusCode": 500,
+            "code": "INTERNAL_SERVER_ERROR",
+            "details": "An unexpected error occurred. Please try again later."
+        })
     }
 }
 
 quoteCtrl.updateItem = async (req, res) => {
     try {
         const { id } = req.params;
-        if (!isValidObjectId(id)) { return res.status(400).json({ msg: "Invalid Id" }) }
+        if (!isValidObjectId(id)) {
+            return sendResponse(res, 200, false, "Invalid id", null, {
+                "statusCode": 400,
+                "code": "BAD_REQUEST",
+                "details": "Invalid id."
+            })
+        }
 
         const { costCode, ...rest } = req.body;
 
@@ -67,13 +86,21 @@ quoteCtrl.updateItem = async (req, res) => {
         }, { new: true })
 
         if (!item) {
-            return res.status(500).json({ msg: 'Unable to update item' })
+            return sendResponse(res, 200, false, "Unable to update", null, {
+                "statusCode": 500,
+                "code": "INTERNAL_SERVER_ERROR",
+                "details": "An unexpected error occurred. Please try again later."
+            })
         }
 
-        res.status(200).json({ msg: 'success', result: item })
+        return sendResponse(res, 200, true, "success", { result: item }, null)
     } catch (error) {
         console.error(error)
-        res.status(500).json({ msg: "Internal Server Error" })
+        return sendResponse(res, 500, false, "Internal Server Error", null, {
+            "statusCode": 500,
+            "code": "INTERNAL_SERVER_ERROR",
+            "details": "An unexpected error occurred. Please try again later."
+        })
     }
 }
 
@@ -81,20 +108,34 @@ quoteCtrl.updateItem = async (req, res) => {
 quoteCtrl.getAnItem = async (req, res) => {
     try {
         const { id } = req.params;
-        if (!isValidObjectId(id)) { return res.status(400).json({ msg: "Invalid Id" }) }
+        if (!isValidObjectId(id)) {
+            return sendResponse(res, 200, false, "Invalid id", null, {
+                "statusCode": 400,
+                "code": "BAD_REQUEST",
+                "details": "Invalid id."
+            })
+        }
 
         const item = await Item.findById(id)
             .populate('costCode', '_id name')
 
         if (!item) {
-            return res.status(404).json({ msg: "item Not Found" })
+            return sendResponse(res, 200, false, "Not found", null, {
+                "statusCode": 404,
+                "code": "NOT_FOUND",
+                "details": "Not found."
+            })
         }
 
-        res.status(200).json({ msg: 'success', result: item })
+        return sendResponse(res, 200, true, "success", { result: item }, null)
 
     } catch (error) {
         console.error(error)
-        res.status(500).json({ msg: "Internal Server Error" })
+        return sendResponse(res, 500, false, "Internal Server Error", null, {
+            "statusCode": 500,
+            "code": "INTERNAL_SERVER_ERROR",
+            "details": "An unexpected error occurred. Please try again later."
+        })
     }
 }
 
@@ -119,29 +160,47 @@ quoteCtrl.getAllItems = async (req, res) => {
             .skip((page - 1) * entries)
             .limit(entries)
 
-        res.status(200).json({ msg: 'success', result: items })
+        return sendResponse(res, 200, true, "success", { result: items }, null)
 
     } catch (error) {
         console.error(error)
-        res.status(500).json({ msg: "Internal Server Error" })
+        return sendResponse(res, 500, false, "Internal Server Error", null, {
+            "statusCode": 500,
+            "code": "INTERNAL_SERVER_ERROR",
+            "details": "An unexpected error occurred. Please try again later."
+        })
     }
 }
 
 quoteCtrl.deleteAnItem = async (req, res) => {
     try {
         const { id } = req.params;
-        if (!isValidObjectId(id)) { return res.status(400).json({ msg: "Invalid Id" }) }
+        if (!isValidObjectId(id)) {
+            return sendResponse(res, 200, false, "Invalid id", null, {
+                "statusCode": 400,
+                "code": "BAD_REQUEST",
+                "details": "Invalid id."
+            })
+        }
 
         const item = await Item.findByIdAndDelete(id);
         if (!item) {
-            return res.status(500).json({ msg: "Unable to delete item" })
+            return sendResponse(res, 200, false, "Not found", null, {
+                "statusCode": 404,
+                "code": "NOT_FOUND",
+                "details": "Not found."
+            })
         }
 
-        res.status(200).json({ msg: 'success' })
+        return sendResponse(res, 200, true, "success", null, null)
 
     } catch (error) {
         console.error(error)
-        res.status(500).json({ msg: "Internal Server Error" })
+        return sendResponse(res, 500, false, "Internal Server Error", null, {
+            "statusCode": 500,
+            "code": "INTERNAL_SERVER_ERROR",
+            "details": "An unexpected error occurred. Please try again later."
+        })
     }
 }
 
@@ -153,7 +212,11 @@ quoteCtrl.createSection = async (req, res) => {
         const { name } = req.body;
 
         if (!name?.trim()) {
-            return res.status(400).json({ msg: 'Insufficient data' })
+            return sendResponse(res, 200, false, "Insufficient data", null, {
+                "statusCode": 400,
+                "code": "BAD_REQUEST",
+                "details": "Insufficient data."
+            })
         }
 
         const createObj = {
@@ -162,21 +225,35 @@ quoteCtrl.createSection = async (req, res) => {
 
         const section = await Section.create(createObj);
         if (!section) {
-            return res.status(500).json({ msg: 'Unable to create section' })
+            return sendResponse(res, 200, false, "Unable to create", null, {
+                "statusCode": 500,
+                "code": "INTERNAL_SERVER_ERROR",
+                "details": "An unexpected error occurred. Please try again later."
+            })
         }
 
-        res.status(200).json({ msg: 'success', result: section })
+        return sendResponse(res, 200, true, "success", { result: section }, null)
 
     } catch (error) {
         console.error(error)
-        res.status(500).json({ msg: "Internal Server Error" })
+        return sendResponse(res, 500, false, "Internal Server Error", null, {
+            "statusCode": 500,
+            "code": "INTERNAL_SERVER_ERROR",
+            "details": "An unexpected error occurred. Please try again later."
+        })
     }
 }
 
 quoteCtrl.updateSection = async (req, res) => {
     try {
         const { id } = req.params;
-        if (!isValidObjectId(id)) { return res.status(400).json({ msg: "Invalid Id" }) }
+        if (!isValidObjectId(id)) {
+            return sendResponse(res, 200, false, "Invalid id", null, {
+                "statusCode": 400,
+                "code": "BAD_REQUEST",
+                "details": "Invalid id."
+            })
+        }
 
         const { name, children, items } = req.body;
 
@@ -199,21 +276,36 @@ quoteCtrl.updateSection = async (req, res) => {
         }, { new: true })
 
         if (!section) {
-            return res.status(500).json({ msg: 'Unable to update section' })
+            return sendResponse(res, 200, false, "Unable to update", null, {
+                "statusCode": 500,
+                "code": "INTERNAL_SERVER_ERROR",
+                "details": "An unexpected error occurred. Please try again later."
+            })
+
         }
 
-        res.status(200).json({ msg: 'success', result: section })
+        return sendResponse(res, 200, true, "success", { result: section }, null)
 
     } catch (error) {
         console.error(error)
-        res.status(500).json({ msg: "Internal Server Error" })
+        return sendResponse(res, 500, false, "Internal Server Error", null, {
+            "statusCode": 500,
+            "code": "INTERNAL_SERVER_ERROR",
+            "details": "An unexpected error occurred. Please try again later."
+        })
     }
 }
 
 quoteCtrl.getASection = async (req, res) => {
     try {
         const { id } = req.params;
-        if (!isValidObjectId(id)) { return res.status(400).json({ msg: "Invalid Id" }) }
+        if (!isValidObjectId(id)) {
+            return sendResponse(res, 200, false, "Invalid id", null, {
+                "statusCode": 400,
+                "code": "BAD_REQUEST",
+                "details": "Invalid id."
+            })
+        }
 
         const section = await Section.findById(id)
             .populate('children')
@@ -221,14 +313,22 @@ quoteCtrl.getASection = async (req, res) => {
 
 
         if (!section) {
-            return res.status(404).json({ msg: "section Not Found" })
+            return sendResponse(res, 200, false, "Not found", null, {
+                "statusCode": 404,
+                "code": "NOT_FOUND",
+                "details": "Not found."
+            })
         }
 
-        res.status(200).json({ msg: 'success', result: section })
+        return sendResponse(res, 200, true, "success", { result: section }, null)
 
     } catch (error) {
         console.error(error)
-        res.status(500).json({ msg: "Internal Server Error" })
+        return sendResponse(res, 500, false, "Internal Server Error", null, {
+            "statusCode": 500,
+            "code": "INTERNAL_SERVER_ERROR",
+            "details": "An unexpected error occurred. Please try again later."
+        })
     }
 }
 
@@ -254,11 +354,15 @@ quoteCtrl.getAllSections = async (req, res) => {
             .skip((page - 1) * entries)
             .limit(entries)
 
-        res.status(200).json({ msg: 'success', result: sections })
+        return sendResponse(res, 200, true, "success", { result: sections }, null)
 
     } catch (error) {
         console.error(error)
-        res.status(500).json({ msg: "Internal Server Error" })
+        return sendResponse(res, 500, false, "Internal Server Error", null, {
+            "statusCode": 500,
+            "code": "INTERNAL_SERVER_ERROR",
+            "details": "An unexpected error occurred. Please try again later."
+        })
     }
 }
 
@@ -266,19 +370,33 @@ quoteCtrl.getAllSections = async (req, res) => {
 quoteCtrl.deleteASection = async (req, res) => {
     try {
         const { id } = req.params;
-        if (!isValidObjectId(id)) { return res.status(400).json({ msg: "Invalid Id" }) }
+        if (!isValidObjectId(id)) {
+            return sendResponse(res, 200, false, "Invalid id", null, {
+                "statusCode": 400,
+                "code": "BAD_REQUEST",
+                "details": "Invalid id."
+            })
+        }
 
         const section = await Section.findByIdAndDelete(id);
 
         if (!section) {
-            return res.status(500).json({ msg: "Unable to delete section" })
+            return sendResponse(res, 200, false, "Not found", null, {
+                "statusCode": 404,
+                "code": "NOT_FOUND",
+                "details": "Not found."
+            })
         }
 
-        res.status(200).json({ msg: 'success' })
+        return sendResponse(res, 200, true, "success", null, null)
 
     } catch (error) {
         console.error(error)
-        res.status(500).json({ msg: "Internal Server Error" })
+        return sendResponse(res, 500, false, "Internal Server Error", null, {
+            "statusCode": 500,
+            "code": "INTERNAL_SERVER_ERROR",
+            "details": "An unexpected error occurred. Please try again later."
+        })
     }
 }
 
@@ -289,7 +407,13 @@ quoteCtrl.createQuotation = async (req, res) => {
         const { from, name, date, party, extraCharges,
             discount, terms, bankAccount, sections, items } = req.body;
 
-        if (!from || !isValidObjectId(from)) { return res.status(400).json({ msg: 'Invalid id' }) }
+        if (!from || !isValidObjectId(from)) {
+            return sendResponse(res, 200, false, "Invalid id", null, {
+                "statusCode": 400,
+                "code": "BAD_REQUEST",
+                "details": "Invalid id."
+            })
+        }
 
         const createObj = {
             from, name, prefix: 'QT-', date, party,
@@ -319,14 +443,22 @@ quoteCtrl.createQuotation = async (req, res) => {
         const quotation = await Quotation.create(createObj);
 
         if (!quotation) {
-            return res.status(500).json({ msg: 'Unable to create quotation' })
+            return sendResponse(res, 200, false, "Unable to create", null, {
+                "statusCode": 500,
+                "code": "INTERNAL_SERVER_ERROR",
+                "details": "An unexpected error occurred. Please try again later."
+            })
         }
 
-        res.status(200).json({ msg: 'success', result: quotation })
+        return sendResponse(res, 200, true, "success", { result: quotation }, null)
 
     } catch (error) {
         console.error(error)
-        res.status(500).json({ msg: "Internal Server Error" })
+        return sendResponse(res, 500, false, "Internal Server Error", null, {
+            "statusCode": 500,
+            "code": "INTERNAL_SERVER_ERROR",
+            "details": "An unexpected error occurred. Please try again later."
+        })
     }
 }
 
@@ -334,7 +466,13 @@ quoteCtrl.createQuotation = async (req, res) => {
 quoteCtrl.updateQuotation = async (req, res) => {
     try {
         const { id } = req.params;
-        if (!isValidObjectId(id)) { return res.status(400).json({ msg: "Invalid Id" }) }
+        if (!isValidObjectId(id)) {
+            return sendResponse(res, 200, false, "Invalid id", null, {
+                "statusCode": 400,
+                "code": "BAD_REQUEST",
+                "details": "Invalid id."
+            })
+        }
 
         const { number, party, bankAccount, sections, items, ...rest } = req.body;
 
@@ -363,7 +501,6 @@ quoteCtrl.updateQuotation = async (req, res) => {
             }
         }
 
-
         if (party && isValidObjectId(party)) {
             updateObj.party = party;
         }
@@ -385,13 +522,21 @@ quoteCtrl.updateQuotation = async (req, res) => {
         }, { new: true })
 
         if (!quotation) {
-            return res.status(500).json({ msg: 'Unable to update quotation' })
+            return sendResponse(res, 200, false, "Unable to update", null, {
+                "statusCode": 500,
+                "code": "INTERNAL_SERVER_ERROR",
+                "details": "An unexpected error occurred. Please try again later."
+            })
         }
 
-        res.status(200).json({ msg: 'success', result: quotation })
+        return sendResponse(res, 200, true, "success", { result: quotation }, null)
     } catch (error) {
         console.error(error)
-        res.status(500).json({ msg: "Internal Server Error" })
+        return sendResponse(res, 500, false, "Internal Server Error", null, {
+            "statusCode": 500,
+            "code": "INTERNAL_SERVER_ERROR",
+            "details": "An unexpected error occurred. Please try again later."
+        })
     }
 }
 
@@ -399,7 +544,13 @@ quoteCtrl.updateQuotation = async (req, res) => {
 quoteCtrl.getAQuotation = async (req, res) => {
     try {
         const { id } = req.params;
-        if (!isValidObjectId(id)) { return res.status(400).json({ msg: "Invalid Id" }) }
+        if (!isValidObjectId(id)) {
+            return sendResponse(res, 200, false, "Invalid id", null, {
+                "statusCode": 400,
+                "code": "BAD_REQUEST",
+                "details": "Invalid id."
+            })
+        }
 
         const quotation = await Quotation.findById(id)
             .populate('from', '_id name title phone role')
@@ -409,14 +560,22 @@ quoteCtrl.getAQuotation = async (req, res) => {
 
 
         if (!quotation) {
-            return res.status(404).json({ msg: "quotation Not Found" })
+            return sendResponse(res, 200, false, "Not found", null, {
+                "statusCode": 404,
+                "code": "NOT_FOUND",
+                "details": "Not found."
+            })
         }
 
-        res.status(200).json({ msg: 'success', result: quotation })
+        return sendResponse(res, 200, true, "success", { result: quotation }, null)
 
     } catch (error) {
         console.error(error)
-        res.status(500).json({ msg: "Internal Server Error" })
+        return sendResponse(res, 500, false, "Internal Server Error", null, {
+            "statusCode": 500,
+            "code": "INTERNAL_SERVER_ERROR",
+            "details": "An unexpected error occurred. Please try again later."
+        })
     }
 }
 
@@ -444,11 +603,15 @@ quoteCtrl.getAllQuotations = async (req, res) => {
             .skip((page - 1) * entries)
             .limit(entries)
 
-        res.status(200).json({ msg: 'success', result: quotations })
+            return sendResponse(res, 200, true, "success", { result: quotations }, null)
 
     } catch (error) {
         console.error(error)
-        res.status(500).json({ msg: "Internal Server Error" })
+        return sendResponse(res, 500, false, "Internal Server Error", null, {
+            "statusCode": 500,
+            "code": "INTERNAL_SERVER_ERROR",
+            "details": "An unexpected error occurred. Please try again later."
+        })
     }
 }
 
@@ -456,18 +619,32 @@ quoteCtrl.getAllQuotations = async (req, res) => {
 quoteCtrl.deleteAQuotation = async (req, res) => {
     try {
         const { id } = req.params;
-        if (!isValidObjectId(id)) { return res.status(400).json({ msg: "Invalid Id" }) }
+        if (!isValidObjectId(id)) {
+            return sendResponse(res, 200, false, "Invalid id", null, {
+                "statusCode": 400,
+                "code": "BAD_REQUEST",
+                "details": "Invalid id."
+            })
+        }
 
         const quotation = await Quotation.findByIdAndDelete(id);
         if (!quotation) {
-            return res.status(500).json({ msg: "Unable to delete item" })
+            return sendResponse(res, 200, false, "Not found", null, {
+                "statusCode": 404,
+                "code": "NOT_FOUND",
+                "details": "Not found."
+            })
         }
 
-        res.status(200).json({ msg: 'success' })
+        return sendResponse(res, 200, true, "success", null, null)
 
     } catch (error) {
         console.error(error)
-        res.status(500).json({ msg: "Internal Server Error" })
+        return sendResponse(res, 500, false, "Internal Server Error", null, {
+            "statusCode": 500,
+            "code": "INTERNAL_SERVER_ERROR",
+            "details": "An unexpected error occurred. Please try again later."
+        })
     }
 }
 
@@ -524,12 +701,21 @@ quoteCtrl.duplicateQuotation = async (req, res) => {
     try {
         const { id } = req.params;
         if (!isValidObjectId(id)) {
-            return res.status(400).json({ msg: 'Invalid id' })
+            return sendResponse(res, 200, false, "Invalid id", null, {
+                "statusCode": 400,
+                "code": "BAD_REQUEST",
+                "details": "Invalid id."
+            })
+
         }
 
         const mainDoc = await Quotation.findById(id).lean();
         if (!mainDoc) {
-            return res.status(404).json({ msg: 'Document not found' })
+            return sendResponse(res, 200, false, "Not found", null, {
+                "statusCode": 404,
+                "code": "NOT_FOUND",
+                "details": "Not found."
+            })
         }
 
         const newItems = await deepCopyItemsArray(mainDoc.items || []);
@@ -550,13 +736,21 @@ quoteCtrl.duplicateQuotation = async (req, res) => {
         const duplicate = await newMainDoc.save();
 
         if (!duplicate) {
-            return res.status(500).json({ msg: 'Unable to duplicate' })
+            return sendResponse(res, 200, false, "Unable to duplicate", null, {
+                "statusCode": 500,
+                "code": "INTERNAL_SERVER_ERROR",
+                "details": "An unexpected error occurred. Please try again later."
+            })
         }
 
-        res.status(200).json({ msg: 'success', result: duplicate })
+        return sendResponse(res, 200, true, "success", { result: duplicate }, null)
     } catch (error) {
         console.error(error)
-        res.status(500).json({ msg: "Internal Server Error" })
+        return sendResponse(res, 500, false, "Internal Server Error", null, {
+            "statusCode": 500,
+            "code": "INTERNAL_SERVER_ERROR",
+            "details": "An unexpected error occurred. Please try again later."
+        })
     }
 }
 

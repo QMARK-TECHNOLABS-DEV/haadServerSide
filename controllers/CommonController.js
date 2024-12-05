@@ -1,4 +1,5 @@
 const { firebaseController } = require("./FirebaseController");
+const sendResponse = require("../utils/response")
 
 const commonCtrl = {};
 
@@ -16,19 +17,22 @@ commonCtrl.UploadFile = async (req, res) => {
         const { publicUrl, fileName } = await firebaseController.uploadFileToFirebase(file, path)
 
         if (typeof publicUrl !== 'string') {
-            return res.status(500).json({ msg: 'failed' })
+            return sendResponse(res, 200, false, "Unable to upload file", null, {
+                "statusCode": 500,
+                "code": "INTERNAL_SERVER_ERROR",
+                "details": "An unexpected error occurred. Please try again later."
+            })
         }
 
-        const image = {
-            location: publicUrl,
-            name: fileName
-        }
-
-        res.status(200).json({ msg: 'success', image })
+        sendResponse(res, 200, true, "success", { location: publicUrl, name: fileName }, null)
 
     } catch (error) {
         console.log(error)
-        res.status(500).json({ msg: "Internal Server Error" })
+        return sendResponse(res, 500, false, "Internal Server Error", null, {
+            "statusCode": 500,
+            "code": "INTERNAL_SERVER_ERROR",
+            "details": "An unexpected error occurred. Please try again later."
+        })
     }
 }
 
@@ -37,15 +41,23 @@ commonCtrl.deleteFile = async (req, res) => {
         const { filename } = req.body;
 
         if (!filename?.trim()) {
-            return res.status(400).json({ msg: 'Invalid filename' })
+            return sendResponse(res, 200, false, "Invalid filename", null, {
+                "statusCode": 400,
+                "code": "BAD_REQUEST",
+                "details": "Invalid filename."
+            })
         }
 
         await firebaseController.deleteFileFromFirebase(filename)
 
-        res.status(200).json({ msg: 'success' })
+        sendResponse(res, 200, true, "success", null, null)
     } catch (error) {
         console.log(error)
-        res.status(500).json({ msg: "Internal Server Error" })
+        return sendResponse(res, 500, false, "Internal Server Error", null, {
+            "statusCode": 500,
+            "code": "INTERNAL_SERVER_ERROR",
+            "details": "An unexpected error occurred. Please try again later."
+        })
     }
 }
 
