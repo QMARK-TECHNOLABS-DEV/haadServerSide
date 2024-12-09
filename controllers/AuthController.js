@@ -74,7 +74,7 @@ authCtrl.sendOtpToSignUp = async (req, res) => {
         }
 
         const user = await User.findOne({ phone }).lean();
-        if (user){
+        if (user) {
             return sendResponse(res, 200, false, "User already exists", null, {
                 "statusCode": 409,
                 "code": "USER_ALREADY_EXISTS",
@@ -158,7 +158,7 @@ authCtrl.verifyOtpToSignUp = async (req, res) => {
         }
 
         const existingUser = await User.findOne({ phone }).lean();
-        if (existingUser){
+        if (existingUser) {
             return sendResponse(res, 200, false, "User already exists", null, {
                 "statusCode": 409,
                 "code": "BAD_REQUEST",
@@ -186,9 +186,15 @@ authCtrl.verifyOtpToSignUp = async (req, res) => {
             })
         }
         else {
-            await Party.create({
-                name, phone, type: 'staff', hasJoined: true
-            })
+            const createPartyObj = { phone, type: 'staff', hasJoined: true }
+
+            if (name?.trim()) {
+                createPartyObj.name = name;
+            }else{
+                createPartyObj.name = 'Unknown';
+            }
+
+            await Party.create(createPartyObj)
         }
 
 
@@ -287,7 +293,7 @@ authCtrl.login = async (req, res) => {
         }
 
         const user = await User.findOne({ phone }).lean();
-        if (!user){
+        if (!user) {
             return sendResponse(res, 200, false, "User not found", null, {
                 "statusCode": 404,
                 "code": "NOT_FOUND",
@@ -346,13 +352,13 @@ authCtrl.regenerateTokens = async (req, res) => {
         }
 
         jwt.verify(refreshToken, process.env.REFRESH_TOKEN_SECRET, (err, user) => {
-            if (err){
+            if (err) {
                 return sendResponse(res, 200, false, "invalid refresh token", null, {
                     "statusCode": 401,
                     "code": "BAD_REQUEST",
                     "details": "invalid refresh token."
                 })
-            } 
+            }
 
             const accessToken = generateAccessToken({ userId: user._id, role: user.role });
 
@@ -395,14 +401,14 @@ authCtrl.createSuperAdmin = async (req, res) => {
         const { phone, name, companyName } = req.body;
 
         const existingUser = await User.findOne({ phone });
-        if (existingUser){
+        if (existingUser) {
             return sendResponse(res, 200, false, "User with the phone number already exists", null, {
                 "statusCode": 409,
                 "code": "CONFLICT",
                 "details": "User with the phone number already exists."
             })
         }
-        
+
 
         const user = await User.create({ phone, name, role: 'super' })
 
