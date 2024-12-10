@@ -133,6 +133,43 @@ partyCtrl.getAnIdentity = async (req, res) => {
 }
 
 
+partyCtrl.getAllIdentitys = async (req, res) => {
+    try {
+        //search query;
+        const searchQuery = req.query.search;
+
+        // Paginators
+        const page = parseInt(req.query.page) || 1;
+        const entries = parseInt(req.query.entries) || 10;
+
+        const filters = {}
+
+        if (searchQuery) {
+            filters.$or = [
+                { aadhaar: { $regex: new RegExp(searchQuery, "i") } },
+                { esi: { $regex: new RegExp(searchQuery, "i") } },
+                { uan: { $regex: new RegExp(searchQuery, "i") } },
+                { pan: { $regex: new RegExp(searchQuery, "i") } },
+            ]
+        }
+
+        const identitys = await Identity.find(filters)
+            .sort({ createdAt: -1 })
+            .skip((page - 1) * entries)
+            .limit(entries)
+
+        return sendResponse(res, 200, true, "success", { result: identitys }, null)
+
+    } catch (error) {
+        console.error(error)
+        return sendResponse(res, 500, false, "Internal Server Error", null, {
+            "statusCode": 500,
+            "code": "INTERNAL_SERVER_ERROR",
+            "details": "An unexpected error occurred. Please try again later."
+        })
+    }
+}
+
 partyCtrl.deleteAnIdentity = async (req, res) => {
     try {
         const { id } = req.params;
@@ -281,6 +318,44 @@ partyCtrl.getAGst = async (req, res) => {
         }
 
         return sendResponse(res, 200, true, "success", { result: gst }, null)
+    } catch (error) {
+        console.error(error)
+        return sendResponse(res, 500, false, "Internal Server Error", null, {
+            "statusCode": 500,
+            "code": "INTERNAL_SERVER_ERROR",
+            "details": "An unexpected error occurred. Please try again later."
+        })
+    }
+}
+
+
+partyCtrl.getAllGsts = async (req, res) => {
+    try {
+        //search query;
+        const searchQuery = req.query.search;
+
+        // Paginators
+        const page = parseInt(req.query.page) || 1;
+        const entries = parseInt(req.query.entries) || 10;
+
+        const filters = {}
+
+        if (searchQuery) {
+            filters.$or = [
+                { number: { $regex: new RegExp(searchQuery, "i") } },
+                { businessName: { $regex: new RegExp(searchQuery, "i") } },
+                { state: { $regex: new RegExp(searchQuery, "i") } },
+                { billingAddress: { $regex: new RegExp(searchQuery, "i") } },
+            ]
+        }
+
+        const gsts = await GST.find(filters)
+            .sort({ createdAt: -1 })
+            .skip((page - 1) * entries)
+            .limit(entries)
+
+        return sendResponse(res, 200, true, "success", { result: gsts }, null)
+
     } catch (error) {
         console.error(error)
         return sendResponse(res, 500, false, "Internal Server Error", null, {
@@ -474,6 +549,46 @@ partyCtrl.getAParty = async (req, res) => {
     }
 }
 
+
+partyCtrl.getAllPartys = async (req, res) => {
+    try {
+        //search query;
+        const searchQuery = req.query.search;
+
+        // Paginators
+        const page = parseInt(req.query.page) || 1;
+        const entries = parseInt(req.query.entries) || 10;
+
+        const filters = {}
+
+        if (searchQuery) {
+            filters.$or = [
+                { name: { $regex: new RegExp(searchQuery, "i") } },
+                { phone: { $regex: new RegExp(searchQuery, "i") } },
+                { type: { $regex: new RegExp(searchQuery, "i") } },
+                { role: { $regex: new RegExp(searchQuery, "i") } },
+            ]
+        }
+
+        const partys = await Party.find(filters)
+            .populate('identity')
+            .populate('bankAccount')
+            .populate('gst')
+            .sort({ createdAt: -1 })
+            .skip((page - 1) * entries)
+            .limit(entries)
+
+        return sendResponse(res, 200, true, "success", { result: partys }, null)
+
+    } catch (error) {
+        console.error(error)
+        return sendResponse(res, 500, false, "Internal Server Error", null, {
+            "statusCode": 500,
+            "code": "INTERNAL_SERVER_ERROR",
+            "details": "An unexpected error occurred. Please try again later."
+        })
+    }
+}
 
 partyCtrl.deleteParty = async (req, res) => {
     try {
