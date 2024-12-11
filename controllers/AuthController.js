@@ -190,7 +190,7 @@ authCtrl.verifyOtpToSignUp = async (req, res) => {
 
             if (name?.trim()) {
                 createPartyObj.name = name;
-            }else{
+            } else {
                 createPartyObj.name = 'Unknown';
             }
 
@@ -275,6 +275,7 @@ authCtrl.setPassword = async (req, res) => {
 authCtrl.login = async (req, res) => {
     try {
         const { phone } = req.body;
+        console.log({ reqbody: req.body })
 
         if (!validIndianPhoneNumber(phone)) {
             return sendResponse(res, 200, false, "Invalid credentials", null, {
@@ -306,6 +307,14 @@ authCtrl.login = async (req, res) => {
                 "statusCode": 409,
                 "code": "CONFLICT",
                 "details": "Blocked User."
+            })
+        }
+
+        if (!user.password) {
+            return sendResponse(res, 200, false, "Invalid Credentials", null, {
+                "statusCode": 400,
+                "code": "BAD_REQUEST",
+                "details": "Invalid credentials."
             })
         }
 
