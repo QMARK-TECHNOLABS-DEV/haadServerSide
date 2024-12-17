@@ -2,6 +2,8 @@ const mongoose = require("mongoose");
 const Schema = mongoose.Schema;
 
 const PaymentOutSchema = new Schema({
+    type:{type:String, default:"payment-out", immutable: true},
+
     date: { type: Date },
     party: { type: Schema.Types.ObjectId, ref: 'Party' },
     amount: { type: Number },

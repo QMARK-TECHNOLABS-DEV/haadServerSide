@@ -2,6 +2,8 @@ const mongoose = require("mongoose");
 const Schema = mongoose.Schema;
 
 const PartyToPartySchema = new Schema({
+    type:{type:String, default:"party-to-party", immutable: true},
+
     date: { type: Date },
     from: { type: Schema.Types.ObjectId, ref: 'Party' },
     to: { type: Schema.Types.ObjectId, ref: 'Party' },

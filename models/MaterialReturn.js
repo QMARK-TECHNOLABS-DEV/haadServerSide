@@ -2,6 +2,8 @@ const mongoose = require("mongoose");
 const Schema = mongoose.Schema;
 
 const MaterialReturnSchema = new Schema({
+    type:{type:String, default:"material-return", immutable: true},
+
     date: { type: Date },
     party: { type: Schema.Types.ObjectId, ref: 'Party' },
 

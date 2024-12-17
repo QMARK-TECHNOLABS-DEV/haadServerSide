@@ -2,6 +2,8 @@ const mongoose = require("mongoose");
 const Schema = mongoose.Schema;
 
 const IReceivedSchema = new Schema({
+    type:{type:String, default:"i-received", immutable: true},
+
     date: { type: Date },
     party: { type: Schema.Types.ObjectId, ref: 'Party' },
     amount: { type: Number },

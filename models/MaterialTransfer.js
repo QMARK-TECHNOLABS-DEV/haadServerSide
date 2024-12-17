@@ -2,6 +2,8 @@ const mongoose = require("mongoose");
 const Schema = mongoose.Schema;
 
 const MaterialTransferSchema = new Schema({
+    type:{type:String, default:"material-transfer", immutable: true},
+
     date: { type: Date },
     toProject: { type: Schema.Types.ObjectId, ref: 'Project' },
 
