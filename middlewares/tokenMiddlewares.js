@@ -1,6 +1,6 @@
 const jwt = require("jsonwebtoken");
 
-const expiryAccessToken = "1h";
+const expiryAccessToken = "1d";
 const expiryRefreshToken = "7d";
 
 

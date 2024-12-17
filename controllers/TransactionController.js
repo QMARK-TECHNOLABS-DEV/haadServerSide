@@ -1,4 +1,4 @@
-const { isValidObjectId, default: mongoose } = require("mongoose");
+const { isValidObjectId, default: mongoose, Types } = require("mongoose");
 const { PaymentIn } = require("../models/PaymentIn");
 const { Project } = require("../models/Project");
 const { PaymentOut } = require("../models/PaymentOut");
@@ -57,8 +57,8 @@ txnCtrl.createPaymentIn = async (req, res) => {
             })
         }
 
-        if (!existingProject?.parties?.includes(mongoose.Types.ObjectId(party))) {
-            await Project.findByIdAndUpdate(project, { $push: { parties: mongoose.Types.ObjectId(party) } })
+        if (!existingProject?.parties?.some(item => item?.party?.toString() === party)) {
+            await Project.findByIdAndUpdate(project, { $push: { parties: { party: party } } })
         }
 
         return sendResponse(res, 200, true, "success", { result: paymentIn }, null)
@@ -279,8 +279,8 @@ txnCtrl.createPaymentOut = async (req, res) => {
             })
         }
 
-        if (!existingProject?.parties?.includes(mongoose.Types.ObjectId(party))) {
-            await Project.findByIdAndUpdate(project, { $push: { parties: mongoose.Types.ObjectId(party) } })
+        if (!existingProject?.parties?.some(item => item?.party?.toString() === party)) {
+            await Project.findByIdAndUpdate(project, { $push: { parties: { party: party } } })
         }
 
         return sendResponse(res, 200, true, "success", { result: paymentOut }, null)
@@ -501,8 +501,8 @@ txnCtrl.createInvoice = async (req, res) => {
             })
         }
 
-        if (!existingProject?.parties?.includes(mongoose.Types.ObjectId(party))) {
-            await Project.findByIdAndUpdate(project, { $push: { parties: mongoose.Types.ObjectId(party) } })
+        if (!existingProject?.parties?.some(item => item?.party?.toString() === party)) {
+            await Project.findByIdAndUpdate(project, { $push: { parties: { party: party } } })
         }
 
         return sendResponse(res, 200, true, "success", { result: invoice }, null)
@@ -728,8 +728,8 @@ txnCtrl.createOtherExpense = async (req, res) => {
             })
         }
 
-        if (!existingProject?.parties?.includes(mongoose.Types.ObjectId(party))) {
-            await Project.findByIdAndUpdate(project, { $push: { parties: mongoose.Types.ObjectId(party) } })
+        if (!existingProject?.parties?.some(item => item?.party?.toString() === party)) {
+            await Project.findByIdAndUpdate(project, { $push: { parties: { party: party } } })
         }
 
         return sendResponse(res, 200, true, "success", { result: otherExpense }, null)
@@ -953,8 +953,8 @@ txnCtrl.createMaterialReturn = async (req, res) => {
             })
         }
 
-        if (!existingProject?.parties?.includes(mongoose.Types.ObjectId(party))) {
-            await Project.findByIdAndUpdate(project, { $push: { parties: mongoose.Types.ObjectId(party) } })
+        if (!existingProject?.parties?.some(item => item?.party?.toString() === party)) {
+            await Project.findByIdAndUpdate(project, { $push: { parties: { party: party } } })
         }
 
         return sendResponse(res, 200, true, "success", { result: materialReturn }, null)
@@ -1711,8 +1711,8 @@ txnCtrl.createDebitNote = async (req, res) => {
             })
         }
 
-        if (!existingProject?.parties?.includes(mongoose.Types.ObjectId(party))) {
-            await Project.findByIdAndUpdate(project, { $push: { parties: mongoose.Types.ObjectId(party) } })
+        if (!existingProject?.parties?.some(item => item?.party?.toString() === party)) {
+            await Project.findByIdAndUpdate(project, { $push: { parties: { party: party } } })
         }
 
         return sendResponse(res, 200, true, "success", { result }, null)
@@ -1927,8 +1927,8 @@ txnCtrl.createIReceived = async (req, res) => {
             })
         }
 
-        if (!existingProject?.parties?.includes(mongoose.Types.ObjectId(party))) {
-            await Project.findByIdAndUpdate(project, { $push: { parties: mongoose.Types.ObjectId(party) } })
+        if (!existingProject?.parties?.some(item => item?.party?.toString() === party)) {
+            await Project.findByIdAndUpdate(project, { $push: { parties: { party: party } } })
         }
 
         return sendResponse(res, 200, true, "success", { result }, null)
@@ -2142,8 +2142,8 @@ txnCtrl.createPartyPayment = async (req, res) => {
             })
         }
 
-        if (!existingProject?.parties?.includes(mongoose.Types.ObjectId(party))) {
-            await Project.findByIdAndUpdate(project, { $push: { parties: mongoose.Types.ObjectId(party) } })
+        if (!existingProject?.parties?.some(item => item?.party?.toString() === party)) {
+            await Project.findByIdAndUpdate(project, { $push: { parties: { party: party } } })
         }
 
         return sendResponse(res, 200, true, "success", { result }, null)
@@ -2357,8 +2357,8 @@ txnCtrl.createSiteExpense = async (req, res) => {
             })
         }
 
-        if (!existingProject?.parties?.includes(mongoose.Types.ObjectId(party))) {
-            await Project.findByIdAndUpdate(project, { $push: { parties: mongoose.Types.ObjectId(party) } })
+        if (!existingProject?.parties?.some(item => item?.party?.toString() === party)) {
+            await Project.findByIdAndUpdate(project, { $push: { parties: { party: party } } })
         }
 
         return sendResponse(res, 200, true, "success", { result }, null)
