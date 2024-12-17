@@ -474,6 +474,16 @@ quoteCtrl.updateQuotation = async (req, res) => {
             })
         }
 
+        const existingQuotation = await Quotation.findById(id);
+
+        if(!existingQuotation){
+            return sendResponse(res, 200, false, "Quotation not found", null, {
+                "statusCode": 404,
+                "code": "NOT_FOUND",
+                "details": "Not found."
+            })
+        }
+
         const { number, party, bankAccount, sections, items, ...rest } = req.body;
 
         const updateObj = {};
