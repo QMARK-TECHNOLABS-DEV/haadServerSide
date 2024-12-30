@@ -138,11 +138,12 @@ authCtrl.sendOtpToSignUp = async (req, res) => {
 }
 
 const TEST_OTP = '123456'
+const TEST_PHONE = '9876543210'
 authCtrl.verifyOtpToSignUp = async (req, res) => {
     try {
         const { otp, phone, name, profession } = req.body;
 
-        if(process.env.NODE_ENV === 'development' && otp === TEST_OTP){
+        if(process.env.NODE_ENV === 'development' && otp === TEST_OTP && phone === TEST_PHONE){
             return sendResponse(res, 200, true, "success", { userId: 'TestUserID' }, null)
         }
 
