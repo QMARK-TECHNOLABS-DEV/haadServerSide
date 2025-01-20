@@ -25,7 +25,7 @@ txnCtrl.createPaymentIn = async (req, res) => {
             category, files, entryBy, project
         } = req.body
 
-        if (!(project && isValidObjectId(project))) {
+        if (!isValidObjectId(project)) {
             return sendResponse(res, 200, false, "Invalid data", null, {
                 "statusCode": 400,
                 "code": "BAD_REQUEST",
@@ -43,8 +43,21 @@ txnCtrl.createPaymentIn = async (req, res) => {
         }
 
         const createObj = {
-            date, party, amount, description, payMode, costCode,
-            category, files, entryBy, project
+            date, amount, description, payMode,
+            files, project
+        }
+
+        if (isValidObjectId(party)) {
+            createObj.party = party
+        }
+        if (isValidObjectId(costCode)) {
+            createObj.costCode = costCode
+        }
+        if (isValidObjectId(category)) {
+            createObj.category = category
+        }
+        if (isValidObjectId(entryBy)) {
+            createObj.entryBy = entryBy
         }
 
         const paymentIn = await PaymentIn.create(createObj);
