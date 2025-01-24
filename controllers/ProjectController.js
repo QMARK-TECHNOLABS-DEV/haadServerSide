@@ -157,8 +157,8 @@ projectCtrl.getAllTasks = async (req, res) => {
         const name = req.query.name;
 
         // Paginators
-        const page = req.query.page || 1;
-        const entries = req.query.entries || 10;
+        const page = parseInt(req.query.page) || 1;
+        const entries = parseInt(req.query.entries) || 10;
 
         const filters = {}
 
@@ -362,8 +362,8 @@ projectCtrl.getManyMaterialRequests = async (req, res) => {
         const searchQuery = req.query.search;
 
         // Paginators
-        const page = req.query.page || 1;
-        const entries = req.query.entries || 10;
+        const page = parseInt(req.query.page) || 1;
+        const entries = parseInt(req.query.entries) || 10;
 
         let pipeline = [
             {
@@ -851,8 +851,8 @@ projectCtrl.getManyReceivedMaterials = async (req, res) => {
         const searchQuery = req.query.search;
 
         // Paginators
-        const page = req.query.page || 1;
-        const entries = req.query.entries || 10;
+        const page = parseInt(req.query.page) || 1;
+        const entries = parseInt(req.query.entries) || 10;
 
         let pipeline = [
             {
@@ -1088,8 +1088,8 @@ projectCtrl.getManyUsedMaterials = async (req, res) => {
         const searchQuery = req.query.search;
 
         // Paginators
-        const page = req.query.page || 1;
-        const entries = req.query.entries || 10;
+        const page = parseInt(req.query.page) || 1;
+        const entries = parseInt(req.query.entries) || 10;
 
         let pipeline = [
             {
@@ -1340,8 +1340,8 @@ projectCtrl.getManyFolders = async (req, res) => {
         const name = req.query.name;
 
         // Paginators
-        const page = req.query.page || 1;
-        const entries = req.query.entries || 10;
+        const page = parseInt(req.query.page) || 1;
+        const entries = parseInt(req.query.entries) || 10;
 
         const filters = { project }
 
@@ -1627,8 +1627,8 @@ projectCtrl.getManyProjects = async (req, res) => {
         const site = req.query.site;
 
         // Paginators
-        const page = req.query.page || 1;
-        const entries = req.query.entries || 10;
+        const page = parseInt(req.query.page) || 1;
+        const entries = parseInt(req.query.entries) || 10;
 
         const filters = {}
 
