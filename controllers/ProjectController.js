@@ -157,8 +157,8 @@ projectCtrl.getAllTasks = async (req, res) => {
         const name = req.query.name;
 
         // Paginators
-        const page = req.query.page || 1;
-        const entries = req.query.entries || 10;
+        const page = parseInt(req.query.page) || 1;
+        const entries = parseInt(req.query.entries) || 10;
 
         const filters = {}
 
@@ -362,8 +362,8 @@ projectCtrl.getManyMaterialRequests = async (req, res) => {
         const searchQuery = req.query.search;
 
         // Paginators
-        const page = req.query.page || 1;
-        const entries = req.query.entries || 10;
+        const page = parseInt(req.query.page) || 1;
+        const entries = parseInt(req.query.entries) || 10;
 
         let pipeline = [
             {
@@ -851,8 +851,8 @@ projectCtrl.getManyReceivedMaterials = async (req, res) => {
         const searchQuery = req.query.search;
 
         // Paginators
-        const page = req.query.page || 1;
-        const entries = req.query.entries || 10;
+        const page = parseInt(req.query.page) || 1;
+        const entries = parseInt(req.query.entries) || 10;
 
         let pipeline = [
             {
@@ -1088,8 +1088,8 @@ projectCtrl.getManyUsedMaterials = async (req, res) => {
         const searchQuery = req.query.search;
 
         // Paginators
-        const page = req.query.page || 1;
-        const entries = req.query.entries || 10;
+        const page = parseInt(req.query.page) || 1;
+        const entries = parseInt(req.query.entries) || 10;
 
         let pipeline = [
             {
@@ -1340,8 +1340,8 @@ projectCtrl.getManyFolders = async (req, res) => {
         const name = req.query.name;
 
         // Paginators
-        const page = req.query.page || 1;
-        const entries = req.query.entries || 10;
+        const page = parseInt(req.query.page) || 1;
+        const entries = parseInt(req.query.entries) || 10;
 
         const filters = { project }
 
@@ -1550,13 +1550,28 @@ projectCtrl.getAProject = async (req, res) => {
         }
 
         const project = await Project.findById(id)
-            .populate('team', '_id name')
+            .populate('team', '_id name')?.lean()
 
         if (!project) {
             return sendResponse(res, 200, false, "Not found", null, { "statusCode": 404, "code": "NOT_FOUND", "details": "Not found." })
         }
 
-        return sendResponse(res, 200, true, "success", { result: project }, null)
+        const payIns = await PaymentIn.find({ project: project?._id }, { _id: 0, amount: 1 })
+        const payOuts = await PaymentOut.find({ project: project?._id }, { _id: 0, amount: 1 })
+
+        console.log({ payIns, payOuts })
+
+        const totalPayIn = payIns?.reduce((acc, item) => {
+            return acc + item?.amount
+        }, 0)
+
+        const totalPayOut = payOuts?.reduce((acc, item) => {
+            return acc + item?.amount
+        }, 0)
+
+        console.log({ totalPayIn, totalPayOut })
+
+        return sendResponse(res, 200, true, "success", { result: { ...project, totalPayIn, totalPayOut } }, null)
     } catch (error) {
         console.error(error)
         return sendResponse(res, 500, false, "Internal Server Error", null, {
@@ -1612,8 +1627,8 @@ projectCtrl.getManyProjects = async (req, res) => {
         const site = req.query.site;
 
         // Paginators
-        const page = req.query.page || 1;
-        const entries = req.query.entries || 10;
+        const page = parseInt(req.query.page) || 1;
+        const entries = parseInt(req.query.entries) || 10;
 
         const filters = {}
 
@@ -1626,8 +1641,25 @@ projectCtrl.getManyProjects = async (req, res) => {
             .sort({ createdAt: -1 })
             .skip((page - 1) * entries)
             .limit(entries)
+            .lean()
 
-        return sendResponse(res, 200, true, "success", { result: projects }, null)
+        const updatedProjects = await Promise.all(
+            projects.map(async(project)=>{
+                const payIns = await PaymentIn.find({ project: project._id }, { amount: 1 });
+                const payOuts = await PaymentOut.find({ project: project._id }, { amount: 1 });
+
+                const totalPayIn = payIns.reduce((acc, item) => acc + item.amount, 0);
+                const totalPayOut = payOuts.reduce((acc, item) => acc + item.amount, 0);
+
+                return {
+                    ...project,
+                    totalPayIn,
+                    totalPayOut,
+                };
+            })
+        )
+
+        return sendResponse(res, 200, true, "success", { result: updatedProjects }, null)
     } catch (error) {
         console.error(error)
         return sendResponse(res, 500, false, "Internal Server Error", null, {
