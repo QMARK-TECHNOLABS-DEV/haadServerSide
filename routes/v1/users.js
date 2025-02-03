@@ -16,6 +16,7 @@ userRouter.put('/company/:id', upload.single('image'), userCtrl.updateCompany)
 userRouter.delete('/company/:id', userCtrl.deleteACompany)
 
 userRouter.post('/bank-account', userCtrl.createBankAccount)
+userRouter.get('/bank-account', userCtrl.getAllBankAccounts)
 userRouter.get('/bank-account/:id', userCtrl.getABankAccount)
 userRouter.put('/bank-account/:id', userCtrl.updateBankAccount)
 userRouter.delete('/bank-account/:id', userCtrl.deleteABankAccount)
