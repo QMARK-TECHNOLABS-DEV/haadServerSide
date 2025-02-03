@@ -147,13 +147,13 @@ userCtrl.changePassword = async (req, res) => {
         }
 
         const isValidPassword = await bcrypt.compare(currentPassword, existingUser.password);
-        if (!isValidPassword){
+        if (!isValidPassword) {
             return sendResponse(res, 200, false, "Invalid data", null, {
                 "statusCode": 400,
                 "code": "BAD_REQUEST",
                 "details": "Incorrect password."
             })
-        } 
+        }
 
         const salt = await bcrypt.genSalt(10);
         const hashedPassword = await bcrypt.hash(newPassword, salt);
@@ -593,7 +593,7 @@ userCtrl.getAllBankAccounts = async (req, res) => {
 
         // Paginators
         const page = parseInt(req.query.page) || 1;
-        const entries = parseInt(req.query.entries) || 10;
+        const entries = parseInt(req.query.entries) || 100;
 
         const filters = {}
 

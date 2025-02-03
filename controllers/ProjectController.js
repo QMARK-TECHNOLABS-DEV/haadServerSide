@@ -158,7 +158,7 @@ projectCtrl.getAllTasks = async (req, res) => {
 
         // Paginators
         const page = parseInt(req.query.page) || 1;
-        const entries = parseInt(req.query.entries) || 10;
+        const entries = parseInt(req.query.entries) || 100;
 
         const filters = {}
 
@@ -363,7 +363,7 @@ projectCtrl.getManyMaterialRequests = async (req, res) => {
 
         // Paginators
         const page = parseInt(req.query.page) || 1;
-        const entries = parseInt(req.query.entries) || 10;
+        const entries = parseInt(req.query.entries) || 100;
 
         let pipeline = [
             {
@@ -609,7 +609,7 @@ projectCtrl.getManyPurchasedMaterials = async (req, res) => {
 
         // Paginators
         const page = parseInt(req.query.page) || 1;
-        const entries = parseInt(req.query.entries) || 10;
+        const entries = parseInt(req.query.entries) || 100;
 
         let pipeline = [
             {
@@ -852,7 +852,7 @@ projectCtrl.getManyReceivedMaterials = async (req, res) => {
 
         // Paginators
         const page = parseInt(req.query.page) || 1;
-        const entries = parseInt(req.query.entries) || 10;
+        const entries = parseInt(req.query.entries) || 100;
 
         let pipeline = [
             {
@@ -1089,7 +1089,7 @@ projectCtrl.getManyUsedMaterials = async (req, res) => {
 
         // Paginators
         const page = parseInt(req.query.page) || 1;
-        const entries = parseInt(req.query.entries) || 10;
+        const entries = parseInt(req.query.entries) || 100;
 
         let pipeline = [
             {
@@ -1341,7 +1341,7 @@ projectCtrl.getManyFolders = async (req, res) => {
 
         // Paginators
         const page = parseInt(req.query.page) || 1;
-        const entries = parseInt(req.query.entries) || 10;
+        const entries = parseInt(req.query.entries) || 100;
 
         const filters = { project }
 
@@ -1628,7 +1628,7 @@ projectCtrl.getManyProjects = async (req, res) => {
 
         // Paginators
         const page = parseInt(req.query.page) || 1;
-        const entries = parseInt(req.query.entries) || 10;
+        const entries = parseInt(req.query.entries) || 100;
 
         const filters = {}
 
@@ -1644,7 +1644,7 @@ projectCtrl.getManyProjects = async (req, res) => {
             .lean()
 
         const updatedProjects = await Promise.all(
-            projects.map(async(project)=>{
+            projects.map(async (project) => {
                 const payIns = await PaymentIn.find({ project: project._id }, { amount: 1 });
                 const payOuts = await PaymentOut.find({ project: project._id }, { amount: 1 });
 
@@ -1965,7 +1965,7 @@ projectCtrl.getManyAttendances = async (req, res) => {
 
         // Paginators
         const page = parseInt(req.query.page, 10) || 1;
-        const entries = parseInt(req.query.entries, 10) || 10;
+        const entries = parseInt(req.query.entries, 10) || 100;
 
         const filters = { project, date }
 

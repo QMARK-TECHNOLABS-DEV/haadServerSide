@@ -140,7 +140,7 @@ partyCtrl.getAllIdentitys = async (req, res) => {
 
         // Paginators
         const page = parseInt(req.query.page) || 1;
-        const entries = parseInt(req.query.entries) || 10;
+        const entries = parseInt(req.query.entries) || 100;
 
         const filters = {}
 
@@ -336,7 +336,7 @@ partyCtrl.getAllGsts = async (req, res) => {
 
         // Paginators
         const page = parseInt(req.query.page) || 1;
-        const entries = parseInt(req.query.entries) || 10;
+        const entries = parseInt(req.query.entries) || 100;
 
         const filters = {}
 
@@ -557,7 +557,7 @@ partyCtrl.getAllPartys = async (req, res) => {
 
         // Paginators
         const page = parseInt(req.query.page) || 1;
-        const entries = parseInt(req.query.entries) || 10;
+        const entries = parseInt(req.query.entries) || 100;
 
         const filters = {}
 

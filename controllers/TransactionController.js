@@ -212,7 +212,7 @@ txnCtrl.getManyPaymentIn = async (req, res) => {
 
         // Paginators
         const page = parseInt(req.query.page) || 1;
-        const entries = parseInt(req.query.entries) || 10;
+        const entries = parseInt(req.query.entries) || 100;
         const filters = { project }
 
         if (startDate && endDate) {
@@ -434,7 +434,7 @@ txnCtrl.getManyPaymentOut = async (req, res) => {
 
         // Paginators
         const page = parseInt(req.query.page) || 1;
-        const entries = parseInt(req.query.entries) || 10;
+        const entries = parseInt(req.query.entries) || 100;
         const filters = { project }
 
         if (startDate && endDate) {
@@ -658,7 +658,7 @@ txnCtrl.getManyInvoice = async (req, res) => {
 
         // Paginators
         const page = parseInt(req.query.page) || 1;
-        const entries = parseInt(req.query.entries) || 10;
+        const entries = parseInt(req.query.entries) || 100;
         const filters = { project }
 
         if (startDate && endDate) {
@@ -883,7 +883,7 @@ txnCtrl.getManyOtherExpense = async (req, res) => {
 
         // Paginators
         const page = parseInt(req.query.page) || 1;
-        const entries = parseInt(req.query.entries) || 10;
+        const entries = parseInt(req.query.entries) || 100;
         const filters = { project }
 
         if (startDate && endDate) {
@@ -1115,7 +1115,7 @@ txnCtrl.getManyMaterialReturn = async (req, res) => {
 
         // Paginators
         const page = parseInt(req.query.page) || 1;
-        const entries = parseInt(req.query.entries) || 10;
+        const entries = parseInt(req.query.entries) || 100;
 
         let pipeline = [
             {
@@ -1384,7 +1384,7 @@ txnCtrl.getManyMaterialTransfer = async (req, res) => {
 
         // Paginators
         const page = parseInt(req.query.page) || 1;
-        const entries = parseInt(req.query.entries) || 10;
+        const entries = parseInt(req.query.entries) || 100;
 
         let pipeline = [
             {
@@ -1642,7 +1642,7 @@ txnCtrl.getManyPartyToParty = async (req, res) => {
 
         // Paginators
         const page = parseInt(req.query.page) || 1;
-        const entries = parseInt(req.query.entries) || 10;
+        const entries = parseInt(req.query.entries) || 100;
         const filters = { project }
 
         if (startDate && endDate) {
@@ -1864,7 +1864,7 @@ txnCtrl.getManyDebitNote = async (req, res) => {
 
         // Paginators
         const page = parseInt(req.query.page) || 1;
-        const entries = parseInt(req.query.entries) || 10;
+        const entries = parseInt(req.query.entries) || 100;
         const filters = { project }
 
         if (startDate && endDate) {
@@ -2079,7 +2079,7 @@ txnCtrl.getManyIReceived = async (req, res) => {
 
         // Paginators
         const page = parseInt(req.query.page) || 1;
-        const entries = parseInt(req.query.entries) || 10;
+        const entries = parseInt(req.query.entries) || 100;
         const filters = { project }
 
         if (startDate && endDate) {
@@ -2294,7 +2294,7 @@ txnCtrl.getManyPartyPayment = async (req, res) => {
 
         // Paginators
         const page = parseInt(req.query.page) || 1;
-        const entries = parseInt(req.query.entries) || 10;
+        const entries = parseInt(req.query.entries) || 100;
         const filters = { project }
 
         if (startDate && endDate) {
@@ -2509,7 +2509,7 @@ txnCtrl.getManySiteExpense = async (req, res) => {
 
         // Paginators
         const page = parseInt(req.query.page) || 1;
-        const entries = parseInt(req.query.entries) || 10;
+        const entries = parseInt(req.query.entries) || 100;
         const filters = { project }
 
         if (startDate && endDate) {
