@@ -12,6 +12,8 @@ authRouter.post('/regenerate', authCtrl.regenerateTokens)
 authRouter.get('/logout', authCtrl.logout)
 
 // remove the below route after development
-authRouter.post('/super-admin', authCtrl.createSuperAdmin)
+if (process.env.NODE_ENV === 'development') {
+  authRouter.post('/super-admin', authCtrl.createSuperAdmin)
+}
 
 module.exports = {authRouter}

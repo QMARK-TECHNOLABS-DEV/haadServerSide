@@ -9,6 +9,8 @@ const { Company } = require("../models/Company");
 const { isValidObjectId } = require("mongoose");
 const sendResponse = require("../utils/response")
 
+const { SMS_AVAILABLE, TEST_OTP, TEST_PHONE } = require('../config/control');
+
 const authCtrl = {}
 // Signup with Phone number and OTP => set password => direct login
 // Login with Phone number and password
@@ -97,7 +99,7 @@ authCtrl.sendOtpToSignUp = async (req, res) => {
             await OtpModel.findByIdAndDelete(otpExisting?._id);
         }
 
-        const OTP = generateOTP();
+        const OTP = SMS_AVAILABLE ? generateOTP() : TEST_OTP;
 
         if (OTP) {
             otpObj.otp = OTP;
@@ -114,15 +116,17 @@ authCtrl.sendOtpToSignUp = async (req, res) => {
         }
 
         // sent otp to phone via fast2sms API
-        try {
-            await sendOTPViaSMS(phone, OTP);
-        } catch (error) {
-            console.error('Error sending OTP:', error);
-            return sendResponse(res, 200, false, "Unable to send OTP", null, {
-                "statusCode": 500,
-                "code": "INTERNAL_SERVER_ERROR",
-                "details": "An unexpected error occurred. Please try again later."
-            })
+        if (SMS_AVAILABLE) {
+            try {
+                await sendOTPViaSMS(phone, OTP);
+            } catch (error) {
+                console.error('Error sending OTP:', error);
+                return sendResponse(res, 200, false, "Unable to send OTP", null, {
+                    "statusCode": 500,
+                    "code": "INTERNAL_SERVER_ERROR",
+                    "details": "An unexpected error occurred. Please try again later."
+                })
+            }
         }
 
         sendResponse(res, 200, true, "success", null, null)
@@ -137,13 +141,16 @@ authCtrl.sendOtpToSignUp = async (req, res) => {
     }
 }
 
-const TEST_OTP = '123456'
-const TEST_PHONE = '9876543210'
 authCtrl.verifyOtpToSignUp = async (req, res) => {
     try {
-        const { otp, phone, name, profession } = req.body;
+        const { phone, name, profession } = req.body;
+        let { otp } = req.body;
 
-        if(process.env.NODE_ENV === 'development' && otp === TEST_OTP && phone === TEST_PHONE){
+        if (!SMS_AVAILABLE) {
+            otp = TEST_OTP;
+        }
+
+        if (process.env.NODE_ENV === 'development' && otp === TEST_OTP && phone === TEST_PHONE) {
             return sendResponse(res, 200, true, "success", { userId: 'TestUserID' }, null)
         }
 
@@ -374,9 +381,9 @@ authCtrl.regenerateTokens = async (req, res) => {
                 })
             }
 
-            const accessToken = generateAccessToken({ userId: user._id, role: user.role });
+            const accessToken = generateAccessToken({ userId: user.userId, role: user.role });
 
-            const refreshToken = generateRefreshToken({ userId: user._id, role: user.role })
+            const refreshToken = generateRefreshToken({ userId: user.userId, role: user.role })
 
             sendResponse(res, 200, true, "success", { accessToken, refreshToken }, null)
         })
