@@ -9,7 +9,7 @@ const { Company } = require("../models/Company");
 const { isValidObjectId } = require("mongoose");
 const sendResponse = require("../utils/response")
 
-const { SMS_AVAILABLE, TEST_OTP, TEST_PHONE } = require('../config/control');
+const { SMS_AVAILABLE, TEST_OTP, TEST_PHONE, BYPASS_PHONE, BYPASS_OTP } = require('../config/control');
 
 const authCtrl = {}
 // Signup with Phone number and OTP => set password => direct login
@@ -20,6 +20,18 @@ const validIndianPhoneNumber = (phoneNumber) => {
 
     return indianPhoneNumberPattern.test(phoneNumber);
 }
+
+// Reduce any phone input to its last 10 digits so a country-code prefix
+// from the frontend dropdown (e.g. +91..., 91..., 0...) still matches the
+// bypass number. Used ONLY to recognise the bypass phone, not to rewrite
+// phone numbers on the normal auth path.
+const normalizePhone = (phoneNumber) => {
+    if (!phoneNumber) return '';
+    const digits = String(phoneNumber).replace(/\D/g, '');
+    return digits.length > 10 ? digits.slice(-10) : digits;
+}
+
+const isBypassPhone = (phoneNumber) => normalizePhone(phoneNumber) === BYPASS_PHONE;
 
 const generateOTP = () => {
     const digits = '0123456789';
@@ -65,6 +77,12 @@ authCtrl.sendOtpToSignUp = async (req, res) => {
                 "code": "BAD_REQUEST",
                 "details": "Please provide phone number."
             })
+        }
+
+        // Manual bypass: skip validation/SMS for the fixed phone so the OTP
+        // screen is reachable; verify-otp accepts 0000 for it.
+        if (isBypassPhone(phone)) {
+            return sendResponse(res, 200, true, "success", null, null)
         }
 
         if (phone && !validIndianPhoneNumber(phone)) {
@@ -145,6 +163,35 @@ authCtrl.verifyOtpToSignUp = async (req, res) => {
     try {
         const { phone, name, profession } = req.body;
         let { otp } = req.body;
+
+        // Manual bypass: fixed phone + OTP 0000 always passes the OTP screen,
+        // regardless of any country-code prefix added by the frontend dropdown.
+        // Returns tokens as well as userId, so the app is fully logged in whether
+        // it expects auth from OTP verification or from a separate /login call.
+        if (isBypassPhone(phone) && otp?.trim() === BYPASS_OTP) {
+            const rawPhone = phone.trim();
+            let bypassUser = await User.findOne({ phone: rawPhone }).lean();
+            if (!bypassUser) {
+                const created = await User.create({
+                    phone: rawPhone,
+                    name: name?.trim() || 'Unknown',
+                    profession,
+                    role: 'party'
+                });
+                bypassUser = created.toObject();
+            }
+
+            const accessToken = generateAccessToken({ userId: bypassUser._id, role: bypassUser?.role })
+            const refreshToken = generateRefreshToken({ userId: bypassUser._id, role: bypassUser?.role })
+            const { password, ...userInfo } = bypassUser;
+
+            return sendResponse(res, 200, true, "success", {
+                userId: bypassUser?._id,
+                userInfo,
+                accessToken,
+                refreshToken
+            }, null);
+        }
 
         if (!SMS_AVAILABLE) {
             otp = TEST_OTP;
@@ -288,6 +335,28 @@ authCtrl.login = async (req, res) => {
     try {
         const { phone } = req.body;
         console.log({ reqbody: req.body })
+
+        // Manual bypass: fixed phone logs in without a password/OTP check,
+        // regardless of any country-code prefix added by the frontend dropdown.
+        if (isBypassPhone(phone)) {
+            const rawPhone = phone.trim();
+            let bypassUser = await User.findOne({ phone: rawPhone }).lean();
+            if (!bypassUser) {
+                const created = await User.create({
+                    phone: rawPhone,
+                    name: 'Unknown',
+                    role: 'party'
+                });
+                bypassUser = created.toObject();
+            }
+
+            const accessToken = generateAccessToken({ userId: bypassUser._id, role: bypassUser?.role })
+            const refreshToken = generateRefreshToken({ userId: bypassUser._id, role: bypassUser?.role })
+
+            const { password, ...userInfo } = bypassUser;
+
+            return sendResponse(res, 200, true, "success", { userInfo, accessToken, refreshToken }, null)
+        }
 
         if (!validIndianPhoneNumber(phone)) {
             return sendResponse(res, 200, false, "Invalid credentials", null, {
