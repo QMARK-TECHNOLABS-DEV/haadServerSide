@@ -9,7 +9,7 @@ const { Company } = require("../models/Company");
 const { isValidObjectId } = require("mongoose");
 const sendResponse = require("../utils/response")
 
-const { SMS_AVAILABLE, TEST_OTP, TEST_PHONE, BYPASS_PHONE, BYPASS_OTP } = require('../config/control');
+const { SMS_AVAILABLE, TEST_OTP, TEST_PHONE, BYPASS_PHONE, BYPASS_OTP, BYPASS_ALIAS_PHONES } = require('../config/control');
 
 const authCtrl = {}
 // Signup with Phone number and OTP => set password => direct login
@@ -31,7 +31,22 @@ const normalizePhone = (phoneNumber) => {
     return digits.length > 10 ? digits.slice(-10) : digits;
 }
 
-const isBypassPhone = (phoneNumber) => normalizePhone(phoneNumber) === BYPASS_PHONE;
+const BYPASS_PHONES = [BYPASS_PHONE, ...BYPASS_ALIAS_PHONES];
+const isBypassPhone = (phoneNumber) => BYPASS_PHONES.includes(normalizePhone(phoneNumber));
+
+// Every bypass number (main or alias, with or without a country code) signs
+// into the single BYPASS_PHONE account, created on first use if missing.
+const getBypassUser = async ({ name, profession } = {}) => {
+    const existing = await User.findOne({ phone: BYPASS_PHONE }).lean();
+    if (existing) return existing;
+    const created = await User.create({
+        phone: BYPASS_PHONE,
+        name: name?.trim() || 'Unknown',
+        profession,
+        role: 'party'
+    });
+    return created.toObject();
+}
 
 const generateOTP = () => {
     const digits = '0123456789';
@@ -169,17 +184,7 @@ authCtrl.verifyOtpToSignUp = async (req, res) => {
         // Returns tokens as well as userId, so the app is fully logged in whether
         // it expects auth from OTP verification or from a separate /login call.
         if (isBypassPhone(phone) && otp?.trim() === BYPASS_OTP) {
-            const rawPhone = phone.trim();
-            let bypassUser = await User.findOne({ phone: rawPhone }).lean();
-            if (!bypassUser) {
-                const created = await User.create({
-                    phone: rawPhone,
-                    name: name?.trim() || 'Unknown',
-                    profession,
-                    role: 'party'
-                });
-                bypassUser = created.toObject();
-            }
+            const bypassUser = await getBypassUser({ name, profession });
 
             const accessToken = generateAccessToken({ userId: bypassUser._id, role: bypassUser?.role })
             const refreshToken = generateRefreshToken({ userId: bypassUser._id, role: bypassUser?.role })
@@ -339,16 +344,7 @@ authCtrl.login = async (req, res) => {
         // Manual bypass: fixed phone logs in without a password/OTP check,
         // regardless of any country-code prefix added by the frontend dropdown.
         if (isBypassPhone(phone)) {
-            const rawPhone = phone.trim();
-            let bypassUser = await User.findOne({ phone: rawPhone }).lean();
-            if (!bypassUser) {
-                const created = await User.create({
-                    phone: rawPhone,
-                    name: 'Unknown',
-                    role: 'party'
-                });
-                bypassUser = created.toObject();
-            }
+            const bypassUser = await getBypassUser();
 
             const accessToken = generateAccessToken({ userId: bypassUser._id, role: bypassUser?.role })
             const refreshToken = generateRefreshToken({ userId: bypassUser._id, role: bypassUser?.role })
